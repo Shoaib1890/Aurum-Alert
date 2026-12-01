@@ -1,11 +1,10 @@
-name: Daily Bullion Telegram Broadcast (07:00 AM IST)
+name: Manual Bullion Telegram Broadcast (Fallback Runner)
 
 on:
-  # Automated cron schedule: 01:30 UTC = 07:00 AM IST daily
-  schedule:
-    - cron: '30 1 * * *'
-
-  # Manual trigger with dispatch options from GitHub UI
+  # NOTE: Automatic daily 07:00 AM IST scheduling has been moved to cron-job.org
+  # calling https://aurumalert.vercel.app/api/notifications/dispatch for exact-second timing.
+  # GitHub Actions `schedule` is intentionally disabled because GitHub's free cron queue
+  # can delay runs by 2–16 hours. Use workflow_dispatch below for manual runs anytime.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -46,6 +45,7 @@ jobs:
           GOLDAPI_API_KEY: ${{ secrets.GOLDAPI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets['TELEGRAM CHAT ID'] }}
+          TELEGRAM_GROUP_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_CHAT_ID }}
         run: |
           FLAGS=""
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then

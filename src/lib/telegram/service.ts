@@ -9,12 +9,44 @@ import { formatINR, formatChangeDelta, formatPercentage } from '@/lib/utils/form
 
 export class TelegramNotificationService {
   /**
-   * Masks chat ID for safe logging and display (e.g., "1234****89")
+   * Collects all configured Telegram Chat IDs (personal DM + group/channel IDs).
+   * Supports both comma-separated TELEGRAM_CHAT_ID and dedicated TELEGRAM_GROUP_CHAT_ID.
+   */
+  public getTargetChatIds(): string[] {
+    const rawValues = [
+      process.env.TELEGRAM_CHAT_ID || '',
+      process.env.TELEGRAM_GROUP_CHAT_ID || '',
+    ];
+
+    const ids: string[] = [];
+    for (const raw of rawValues) {
+      for (const part of raw.split(',')) {
+        const cleaned = part.trim();
+        if (cleaned && !cleaned.includes('your-')) {
+          ids.push(cleaned);
+        }
+      }
+    }
+
+    return Array.from(new Set(ids));
+  }
+
+  /**
+   * Masks a single chat ID for safe logging and display (e.g., "624****151" or "-100****890")
    */
   public maskChatId(chatId: string): string {
     const trimmed = chatId.trim();
     if (trimmed.length <= 4) return '****';
-    return `${trimmed.slice(0, 3)}****${trimmed.slice(-3)}`;
+    const prefixLen = trimmed.startsWith('-') ? 4 : 3;
+    return `${trimmed.slice(0, prefixLen)}****${trimmed.slice(-3)}`;
+  }
+
+  /**
+   * Masks an array of chat IDs into a readable summary string
+   */
+  public maskChatIds(chatIds: string[]): string {
+    if (chatIds.length === 0) return 'unconfigured';
+    return chatIds.map((id) => this.maskChatId(id)).join(', ');
   }
 
   /**
@@ -75,6 +107,7 @@ Have a great day!`;
 
   /**
    * Sends the automated message via Telegram Bot API sendMessage endpoint
+   * to all configured recipients (Personal DM and/or Group Chat).
    */
   public async sendDailyAlert(
     overview: BullionOverview,
@@ -83,11 +116,17 @@ Have a great day!`;
     success: boolean;
     status: 'sent' | 'skipped_duplicate' | 'failed' | 'dry_run';
     messageId?: string;
+    deliveries?: Array<{
+      recipientMasked: string;
+      success: boolean;
+      messageId?: string;
+      error?: string;
+    }>;
     error?: string;
     preview?: string;
   }> {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
+    const chatIds = this.getTargetChatIds();
 
     if (!overview.hasData) {
       return {
@@ -101,6 +140,7 @@ Have a great day!`;
 
     if (options.dryRun) {
       console.log('[Telegram Notification] DRY RUN ONLY — Message was not sent:');
+      console.log(`Target chats (${chatIds.length}): ${this.maskChatIds(chatIds)}`);
       console.log(messageBody);
       return {
         success: true,
@@ -109,16 +149,16 @@ Have a great day!`;
       };
     }
 
-    if (!botToken || !chatId) {
+    if (!botToken || chatIds.length === 0) {
       return {
         success: false,
         status: 'failed',
         error:
-          'Missing Telegram credentials. Ensure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are configured in environment variables.',
+          'Missing Telegram credentials. Ensure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (and optionally TELEGRAM_GROUP_CHAT_ID) are configured in environment variables.',
       };
     }
 
-    const maskedChat = this.maskChatId(chatId);
+    const maskedRecipients = this.maskChatIds(chatIds);
     const todayKey = this.getTodayISTDateKey();
 
     // 1. Prevent duplicate sends for the same date unless force is specified
@@ -128,7 +168,7 @@ Have a great day!`;
         dateKey: todayKey,
         dispatchedAt: new Date().toISOString(),
         channel: 'telegram',
-        recipientMasked: maskedChat,
+        recipientMasked: maskedRecipients,
         status: 'skipped_duplicate',
         pricesSummary: {
           gold24k: overview.rates.gold_24k.price,
@@ -146,95 +186,113 @@ Have a great day!`;
       };
     }
 
-    // 2. Build Telegram Bot API request payload
-    const payload: TelegramSendMessagePayload = {
-      chat_id: chatId.trim(),
-      text: messageBody,
-      parse_mode: 'Markdown',
-      disable_web_page_preview: true,
-    };
-
+    // 2. Dispatch to all configured chats (personal DM + group chat) in parallel
     const endpoint = `https://api.telegram.org/bot${botToken.trim()}/sendMessage`;
 
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+    const deliveries = await Promise.all(
+      chatIds.map(async (targetChatId) => {
+        const masked = this.maskChatId(targetChatId);
+        const payload: TelegramSendMessagePayload = {
+          chat_id: targetChatId,
+          text: messageBody,
+          parse_mode: 'Markdown',
+          disable_web_page_preview: true,
+        };
 
-      if (!response.ok) {
-        let telegramError = `HTTP ${response.status}: ${response.statusText}`;
         try {
-          const errData = (await response.json()) as TelegramApiResponse;
-          if (errData.description) {
-            telegramError = `Telegram API Error (${errData.error_code ?? response.status}): ${errData.description}`;
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (!response.ok) {
+            let telegramError = `HTTP ${response.status}: ${response.statusText}`;
+            try {
+              const errData = (await response.json()) as TelegramApiResponse;
+              if (errData.description) {
+                telegramError = `Telegram API Error (${errData.error_code ?? response.status}): ${errData.description}`;
+              }
+            } catch {
+              // Response body was not JSON
+            }
+
+            return {
+              recipientMasked: masked,
+              success: false,
+              error: telegramError,
+            };
           }
-        } catch {
-          // Response body was not JSON
+
+          const resData = (await response.json()) as TelegramApiResponse;
+          const messageId = String(resData.result?.message_id || 'unknown');
+
+          return {
+            recipientMasked: masked,
+            success: true,
+            messageId,
+          };
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Unknown network error';
+          return {
+            recipientMasked: masked,
+            success: false,
+            error: `Failed to contact Telegram Bot API: ${msg}`,
+          };
         }
+      })
+    );
 
-        const failedLog: DispatchLogEntry = {
-          id: `fail_${Date.now()}`,
-          dateKey: todayKey,
-          dispatchedAt: new Date().toISOString(),
-          channel: 'telegram',
-          recipientMasked: maskedChat,
-          status: 'failed',
-          errorMessage: telegramError,
-          pricesSummary: {
-            gold24k: overview.rates.gold_24k.price,
-            gold22k: overview.rates.gold_22k.price,
-            silver: overview.rates.silver.price,
-          },
-        };
-        dispatchLogManager.saveLog(failedLog);
+    const succeeded = deliveries.filter((d) => d.success);
+    const failed = deliveries.filter((d) => !d.success);
+    const combinedMessageIds = succeeded
+      .map((d) => d.messageId)
+      .filter(Boolean)
+      .join(', ');
 
-        return {
-          success: false,
-          status: 'failed',
-          error: telegramError,
-          preview: messageBody,
-        };
-      }
+    const combinedErrors =
+      failed.length > 0
+        ? failed.map((d) => `[${d.recipientMasked}] ${d.error}`).join(' | ')
+        : undefined;
 
-      const resData = (await response.json()) as TelegramApiResponse;
-      const messageId = String(resData.result?.message_id || 'unknown');
+    // 3. Record dispatch log
+    const logEntry: DispatchLogEntry = {
+      id: `${succeeded.length > 0 ? 'sent' : 'fail'}_${Date.now()}`,
+      dateKey: todayKey,
+      dispatchedAt: new Date().toISOString(),
+      channel: 'telegram',
+      recipientMasked: maskedRecipients,
+      status: succeeded.length > 0 ? 'sent' : 'failed',
+      messageId: combinedMessageIds || undefined,
+      errorMessage: combinedErrors,
+      pricesSummary: {
+        gold24k: overview.rates.gold_24k.price,
+        gold22k: overview.rates.gold_22k.price,
+        silver: overview.rates.silver.price,
+      },
+    };
+    dispatchLogManager.saveLog(logEntry);
 
-      // 3. Save successful dispatch log
-      const successLog: DispatchLogEntry = {
-        id: `sent_${Date.now()}`,
-        dateKey: todayKey,
-        dispatchedAt: new Date().toISOString(),
-        channel: 'telegram',
-        recipientMasked: maskedChat,
-        status: 'sent',
-        messageId,
-        pricesSummary: {
-          gold24k: overview.rates.gold_24k.price,
-          gold22k: overview.rates.gold_22k.price,
-          silver: overview.rates.silver.price,
-        },
-      };
-      dispatchLogManager.saveLog(successLog);
-
-      return {
-        success: true,
-        status: 'sent',
-        messageId,
-        preview: messageBody,
-      };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown network error';
+    if (failed.length > 0) {
       return {
         success: false,
-        status: 'failed',
-        error: `Failed to contact Telegram Bot API: ${msg}`,
+        status: succeeded.length > 0 ? 'sent' : 'failed',
+        messageId: combinedMessageIds || undefined,
+        deliveries,
+        error: combinedErrors,
         preview: messageBody,
       };
     }
+
+    return {
+      success: true,
+      status: 'sent',
+      messageId: combinedMessageIds,
+      deliveries,
+      preview: messageBody,
+    };
   }
 }
 

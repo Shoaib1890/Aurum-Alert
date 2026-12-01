@@ -29,7 +29,7 @@ export function NotificationSettings({ config }: NotificationSettingsProps) {
               </span>
             </div>
             <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Powered by Telegram Bot API & GitHub Actions cloud cron. 100% independent of personal PC.
+              Powered by Telegram Bot API (Personal DM + Group) & exact-time cloud cron. 100% independent of personal PC.
             </p>
           </div>
         </div>
@@ -58,26 +58,26 @@ export function NotificationSettings({ config }: NotificationSettingsProps) {
           <div className="p-4 rounded-xl bg-vault-900 border border-slate-800">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 font-mono mb-1">
               <MessageSquare className="w-4 h-4 text-sky-400" />
-              <span>TARGET CHAT ID</span>
+              <span>TARGET CHANNELS</span>
             </div>
             <div className="text-lg font-bold text-sky-300 font-mono">
-              {process.env.NEXT_PUBLIC_CHAT_ID_MASKED || '624****151'}
+              DM + Group Broadcast
             </div>
             <p className="text-[11px] text-slate-500 font-mono mt-0.5">
-              Securely set via TELEGRAM_CHAT_ID
+              Via TELEGRAM_CHAT_ID & TELEGRAM_GROUP_CHAT_ID
             </p>
           </div>
 
           <div className="p-4 rounded-xl bg-vault-900 border border-slate-800">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 font-mono mb-1">
               <GitBranch className="w-4 h-4 text-cyber-emerald" />
-              <span>SERVERLESS CLOUD</span>
+              <span>EXACT CLOUD CRON</span>
             </div>
             <div className="text-sm font-bold text-white font-mono">
-              GitHub Actions Runner
+              cron-job.org → Vercel API
             </div>
             <p className="text-[11px] text-slate-500 font-mono mt-0.5">
-              Zero Local Dependency • 24/7 Reliability
+              Punctual 07:00:00 AM IST • CRON_SECRET Protected
             </p>
           </div>
         </div>
@@ -127,7 +127,7 @@ export function NotificationSettings({ config }: NotificationSettingsProps) {
               Manual Telegram Test Broadcast
             </h4>
             <p className="text-xs text-slate-400 font-sans mt-0.5">
-              Trigger a test message right now to confirm delivery to your personal Telegram bot chat.
+              Trigger a test message right now to confirm delivery to your personal DM and configured Telegram group.
             </p>
           </div>
 
@@ -138,10 +138,10 @@ export function NotificationSettings({ config }: NotificationSettingsProps) {
       <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500 font-mono">
         <span className="flex items-center gap-1.5 text-slate-400">
           <span className="w-1.5 h-1.5 rounded-full bg-cyber-emerald" />
-          Workflow: .github/workflows/daily-bullion-alert.yml
+          Webhook: /api/notifications/dispatch (Bearer CRON_SECRET)
         </span>
         <span>
-          Cron: 30 1 * * * (01:30 UTC = 07:00 IST)
+          Exact Daily Trigger: 07:00 AM IST (Asia/Kolkata)
         </span>
       </div>
     </div>

@@ -53,17 +53,19 @@ async function main() {
   if (!isDryRun) {
     console.log('\n[2/3] Checking Telegram Bot API credentials...');
     const hasToken = Boolean(process.env.TELEGRAM_BOT_TOKEN);
-    const hasChatId = Boolean(process.env.TELEGRAM_CHAT_ID);
+    const targetChatIds = telegramService.getTargetChatIds();
 
-    if (!hasToken || !hasChatId) {
+    if (!hasToken || targetChatIds.length === 0) {
       console.error('❌ Telegram credentials missing:');
       if (!hasToken) console.error('  - TELEGRAM_BOT_TOKEN is not set');
-      if (!hasChatId) console.error('  - TELEGRAM_CHAT_ID is not set');
+      if (targetChatIds.length === 0) {
+        console.error('  - TELEGRAM_CHAT_ID / TELEGRAM_GROUP_CHAT_ID is not set');
+      }
       process.exit(1);
     }
 
-    const maskedChat = telegramService.maskChatId(process.env.TELEGRAM_CHAT_ID!);
-    console.log(`✓ Telegram credentials detected. Target Chat ID: ${maskedChat}`);
+    const maskedChats = telegramService.maskChatIds(targetChatIds);
+    console.log(`✓ Telegram credentials detected. Target Chat IDs (${targetChatIds.length}): ${maskedChats}`);
   }
 
   // Step 3: Dispatch message

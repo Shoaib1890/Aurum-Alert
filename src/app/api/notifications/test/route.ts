@@ -9,14 +9,14 @@ import { telegramService } from '@/lib/telegram/service';
 export async function POST() {
   try {
     const hasToken = Boolean(process.env.TELEGRAM_BOT_TOKEN);
-    const hasChatId = Boolean(process.env.TELEGRAM_CHAT_ID);
+    const targetChatIds = telegramService.getTargetChatIds();
 
-    if (!hasToken || !hasChatId) {
+    if (!hasToken || targetChatIds.length === 0) {
       return NextResponse.json(
         {
           success: false,
           error:
-            'Telegram credentials incomplete in .env.local. Required: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.',
+            'Telegram credentials incomplete. Required: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (and optionally TELEGRAM_GROUP_CHAT_ID).',
           code: 'CREDENTIALS_MISSING',
         },
         { status: 400 }
@@ -52,7 +52,8 @@ export async function POST() {
     return NextResponse.json({
       success: true,
       messageId: result.messageId,
-      recipient: telegramService.maskChatId(process.env.TELEGRAM_CHAT_ID!),
+      recipient: telegramService.maskChatIds(targetChatIds),
+      deliveries: result.deliveries,
       dispatchedAt: new Date().toISOString(),
       preview: result.preview,
     });

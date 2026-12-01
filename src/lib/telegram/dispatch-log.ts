@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { DispatchLogEntry } from './types';
 
-const LOG_DIR = path.join(process.cwd(), '.data');
+const LOG_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'aurum-alert')
+  : path.join(process.cwd(), '.data');
 const LOG_FILE = path.join(LOG_DIR, 'notification_dispatch_log.json');
 
 export class DispatchLogManager {
