@@ -1,12 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { BenchmarkExplainer } from '@/components/dashboard/BenchmarkExplainer';
-import { PriceOverview } from '@/components/dashboard/PriceOverview';
 import { HistoricalChart } from '@/components/dashboard/HistoricalChart';
 import { BullionVaultCanvas } from '@/components/3d/BullionVaultCanvas';
 import { BullionCalculator } from '@/components/dashboard/BullionCalculator';
-import { MarketTickerTape } from '@/components/dashboard/MarketTickerTape';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { INITIAL_EMPTY_RATES, DEFAULT_NOTIFICATION_CONFIG } from '@/lib/constants';
 import { BullionOverview, MetalType } from '@/types/bullion';
@@ -17,15 +14,54 @@ import {
   formatISTTimestamp,
 } from '@/lib/utils/formatters';
 import {
+  LayoutDashboard,
+  Box,
+  Calculator,
+  Send,
+  Coins,
+  RefreshCw,
   TrendingUp,
   TrendingDown,
-  RefreshCw,
   AlertTriangle,
-  ArrowRight,
   Clock,
-  Sparkles,
   Scale,
+  ShieldCheck,
+  ArrowUpRight,
 } from 'lucide-react';
+
+type WorkspaceView = 'desk' | 'vault' | 'calculator' | 'telegram';
+
+const NAV_ITEMS: Array<{
+  id: WorkspaceView;
+  label: string;
+  shortLabel: string;
+  icon: React.ReactNode;
+}> = [
+  {
+    id: 'desk',
+    label: 'Market Desk',
+    shortLabel: 'Desk',
+    icon: <LayoutDashboard className="w-4 h-4" />,
+  },
+  {
+    id: 'vault',
+    label: '3D Assay Vault',
+    shortLabel: '3D Vault',
+    icon: <Box className="w-4 h-4" />,
+  },
+  {
+    id: 'calculator',
+    label: 'Valuation Studio',
+    shortLabel: 'Valuation',
+    icon: <Calculator className="w-4 h-4" />,
+  },
+  {
+    id: 'telegram',
+    label: 'Telegram Desk',
+    shortLabel: 'Telegram',
+    icon: <Send className="w-4 h-4" />,
+  },
+];
 
 export default function DashboardPage() {
   const [overview, setOverview] = useState<BullionOverview>({
@@ -39,14 +75,36 @@ export default function DashboardPage() {
       'International Spot Prices Converted to INR (FOREX) — Not Official IBJA Domestic Physical Rates',
   });
 
+  const [activeView, setActiveView] = useState<WorkspaceView>('desk');
   const [activeMetal, setActiveMetal] = useState<MetalType>('gold_24k');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
+  const [currentTimeIST, setCurrentTimeIST] = useState<string>('');
 
+  // Quick Valuation Ticket State (Right Action Panel on Market Desk)
+  const [quickQty, setQuickQty] = useState<number>(10);
+  const [quickUnit, setQuickUnit] = useState<'grams' | 'tola' | 'kilo'>('grams');
+
+  // Live IST Clock
+  useEffect(() => {
+    const updateClock = () => {
+      const formatted = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      }).format(new Date());
+      setCurrentTimeIST(formatted + ' IST');
+    };
+    updateClock();
+    const id = setInterval(updateClock, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Fetch prices from server API route
   const fetchPrices = useCallback(async (isManualRefresh: boolean = false) => {
-    if (isManualRefresh) {
-      setIsRefreshing(true);
-    }
+    if (isManualRefresh) setIsRefreshing(true);
 
     try {
       const url = isManualRefresh ? '/api/prices?refresh=true' : '/api/prices';
@@ -56,7 +114,6 @@ export default function DashboardPage() {
       if (json.overview) {
         setOverview(json.overview);
       }
-
       if (isManualRefresh) {
         setCooldownRemaining(60);
       }
@@ -73,11 +130,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (cooldownRemaining <= 0) return;
-
     const timer = setInterval(() => {
       setCooldownRemaining((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
-
     return () => clearInterval(timer);
   }, [cooldownRemaining]);
 
@@ -86,8 +141,8 @@ export default function DashboardPage() {
     await fetchPrices(true);
   };
 
-  const spotlightRate = overview.rates[activeMetal];
-  const isSpotlightPositive = (spotlightRate.changeAmount ?? 0) >= 0;
+  const activeRate = overview.rates[activeMetal];
+  const isPositive = (activeRate.changeAmount ?? 0) >= 0;
 
   const goldSilverRatio =
     overview.rates.gold_24k.price && overview.rates.silver.price
@@ -98,66 +153,303 @@ export default function DashboardPage() {
         ).toFixed(2)
       : '—';
 
-  return (
-    <div className="space-y-16 sm:space-y-20">
-      {/* 1. Continuous Evergreen Pine Ticker Tape */}
-      <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8">
-        <MarketTickerTape overview={overview} />
-      </div>
+  // Quick Valuation Ticket Math
+  const quickGrams =
+    quickUnit === 'tola'
+      ? quickQty * 11.6638
+      : quickUnit === 'kilo'
+      ? quickQty * 1000
+      : quickQty;
 
-      {/* Stale warning if API ever degrades */}
-      {overview.isStale && (
-        <div className="rounded-full bg-amber-100/80 border border-amber-300/80 px-5 py-2.5 flex items-center gap-3 text-xs text-amber-950">
-          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-          <div>
-            <span className="font-semibold">Stale Snapshot: </span>
-            {overview.staleReason || 'Serving last verified market snapshot.'}
+  const activePerGram =
+    activeMetal === 'gold_24k'
+      ? (overview.rates.gold_24k.price ?? 107939) / 10
+      : activeMetal === 'gold_22k'
+      ? (overview.rates.gold_22k.price ?? 98944) / 10
+      : (overview.rates.silver.price ?? 126783) / 1000;
+
+  const quickEstimatedINR = Math.round(quickGrams * activePerGram);
+
+  return (
+    <div className="min-h-screen w-full flex flex-col lg:flex-row">
+      {/* ================================================================= */}
+      {/* LEFT PERSISTENT EVERGREEN PINE SIDEBAR (Desktop App Rail)         */}
+      {/* ================================================================= */}
+      <aside className="hidden lg:flex lg:w-[276px] xl:w-[288px] shrink-0 bg-gradient-to-b from-[#11241E] via-[#0F201A] to-[#0B1713] text-sage-100 border-r border-pine-800/80 flex-col justify-between sticky top-0 h-screen overflow-y-auto">
+        <div className="p-5 space-y-7">
+          {/* Brand Identity + Live IST Clock */}
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-sage-200/10">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-300 to-gold-500 flex items-center justify-center shadow-md shadow-black/25">
+                <Coins className="w-5 h-5 text-pine-950" />
+              </div>
+              <div>
+                <div className="font-display text-base font-bold tracking-tight text-sage-50 leading-none">
+                  AurumAlert
+                </div>
+                <div className="text-[10px] font-mono text-sage-400 mt-1 tabular-numbers">
+                  {currentTimeIST || 'Syncing IST...'}
+                </div>
+              </div>
+            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Live Feed Active" />
+          </div>
+
+          {/* Primary App View Navigation */}
+          <div className="space-y-1">
+            <div className="px-3 pb-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-sage-400/80">
+              Workspace
+            </div>
+            {NAV_ITEMS.map((item) => {
+              const isCurrent = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveView(item.id)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                    isCurrent
+                      ? 'bg-sage-50/12 text-sage-50 font-semibold border border-sage-200/15 shadow-xs'
+                      : 'text-sage-300 hover:bg-sage-50/6 hover:text-sage-50 border border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className={isCurrent ? 'text-gold-300' : 'text-sage-400'}>
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </span>
+                  {item.id === 'telegram' && (
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-jade-500/25 text-emerald-300">
+                      7 AM
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* LIVE WATCHLIST (Apple Stocks / Mercury Accounts style!) */}
+          <div className="space-y-2">
+            <div className="px-3 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-sage-400/80">
+              <span>Live Watchlist</span>
+              <span className="text-gold-200/80">INR</span>
+            </div>
+
+            <div className="space-y-1.5">
+              {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metalKey) => {
+                const rate = overview.rates[metalKey];
+                const selected = activeMetal === metalKey;
+                const up = (rate.changeAmount ?? 0) >= 0;
+
+                return (
+                  <button
+                    key={metalKey}
+                    onClick={() => setActiveMetal(metalKey)}
+                    className={`w-full text-left px-3.5 py-3 rounded-2xl transition-all cursor-pointer border ${
+                      selected
+                        ? 'bg-pine-800/85 border-gold-300/40 shadow-md shadow-black/20'
+                        : 'bg-sage-50/[0.03] hover:bg-sage-50/[0.08] border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-sage-50">
+                        {metalKey === 'gold_24k'
+                          ? '24K Gold'
+                          : metalKey === 'gold_22k'
+                          ? '22K Gold'
+                          : 'Silver 999'}
+                      </span>
+                      <span className="text-[10px] font-mono text-sage-400 uppercase">
+                        {rate.unit}
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                      <span
+                        className={`font-mono text-sm font-bold tabular-numbers ${
+                          selected ? 'text-gold-200' : 'text-sage-100'
+                        }`}
+                      >
+                        {rate.price ? formatINR(rate.price) : '—'}
+                      </span>
+                      {rate.price !== null && (
+                        <span
+                          className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md ${
+                            up
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-rose-500/20 text-rose-300'
+                          }`}
+                        >
+                          {formatPercentage(rate.changePercentage)}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-      )}
 
-      {/* 2. SCULPTURAL STARTUP HERO + VAULT ARCH 3D PEDESTAL */}
-      <section id="desk" className="scroll-mt-24 pt-2 sm:pt-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left 7 Columns */}
-          <div className="lg:col-span-7 space-y-7">
-            {/* Soft Luminous Startup Pill */}
-            <div className="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-sage-50/85 backdrop-blur-md border border-sage-300/80 shadow-xs text-xs">
-              <span className="inline-flex items-center gap-1.5 text-jade-700 font-semibold">
-                <span className="w-2 h-2 rounded-full bg-jade-500 animate-pulse" />
-                Live Spot Feed
-              </span>
-              <span className="text-sage-400">•</span>
-              <span className="font-mono text-[11px] text-pine-600">
-                XAU/INR &amp; XAG/INR via GoldAPI.io
+        {/* Bottom Sidebar Telemetry + Sync Action */}
+        <div className="p-4 m-4 mt-0 rounded-2xl bg-sage-50/[0.05] border border-sage-200/10 space-y-3">
+          <div className="flex items-center justify-between text-[10px] font-mono text-sage-300">
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              GoldAPI.io Spot
+            </span>
+            <span className="text-sage-400">
+              {overview.cacheInfo?.isCached
+                ? `${Math.floor(overview.cacheInfo.cacheAgeSeconds / 60)}m cache`
+                : 'Live'}
+            </span>
+          </div>
+
+          <button
+            onClick={handleManualRefresh}
+            disabled={isRefreshing || cooldownRemaining > 0}
+            className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-gold-300 hover:bg-gold-200 text-pine-950 font-mono text-xs font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>
+              {cooldownRemaining > 0 ? `Cooldown ${cooldownRemaining}s` : 'Refresh Live Spot'}
+            </span>
+          </button>
+
+          <div className="text-[10px] font-mono text-sage-400 text-center">
+            Daily Alert: <span className="text-sage-200">07:00 AM IST</span> (DM + Group)
+          </div>
+        </div>
+      </aside>
+
+      {/* ================================================================= */}
+      {/* MOBILE / TABLET COMPACT EVERGREEN TOP BAR (< lg)                  */}
+      {/* ================================================================= */}
+      <div className="lg:hidden sticky top-0 z-40 bg-pine-950 text-sage-100 border-b border-pine-800">
+        <div className="px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-gold-300 to-gold-500 flex items-center justify-center">
+              <Coins className="w-4 h-4 text-pine-950" />
+            </div>
+            <div>
+              <div className="font-display text-sm font-bold text-sage-50 leading-none">
+                AurumAlert
+              </div>
+              <div className="text-[10px] font-mono text-sage-400 mt-0.5">
+                {currentTimeIST || 'IST Live'}
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={handleManualRefresh}
+            disabled={isRefreshing || cooldownRemaining > 0}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-300 text-pine-950 font-mono text-[11px] font-bold disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>{cooldownRemaining > 0 ? `${cooldownRemaining}s` : 'Refresh'}</span>
+          </button>
+        </div>
+
+        {/* Mobile View Tabs */}
+        <div className="px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveView(item.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium shrink-0 transition-all ${
+                activeView === item.id
+                  ? 'bg-jade-500 text-sage-50 font-semibold'
+                  : 'bg-sage-50/10 text-sage-300'
+              }`}
+            >
+              {item.icon}
+              <span>{item.shortLabel}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ================================================================= */}
+      {/* RIGHT MAIN FLUID PEACEFUL SAGE WORKSPACE                          */}
+      {/* ================================================================= */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+        {/* Slim Sticky Workspace Header Bar */}
+        <header className="sticky top-0 lg:top-0 z-30 h-14 px-5 sm:px-8 bg-sage-100/75 backdrop-blur-xl border-b border-pine-900/12 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 text-xs font-mono text-pine-600 truncate">
+            <span className="text-jade-700 font-semibold uppercase tracking-wider">
+              {activeView === 'desk'
+                ? 'Market Desk'
+                : activeView === 'vault'
+                ? '3D Assay Vault'
+                : activeView === 'calculator'
+                ? 'Valuation Studio'
+                : 'Telegram Desk'}
+            </span>
+            <span className="text-sage-400">/</span>
+            <span className="text-pine-950 font-semibold truncate">
+              {activeRate.metalName} ({activeRate.unit})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-pine-700">
+              <Scale className="w-3.5 h-3.5 text-jade-600" />
+              <span>Au/Ag {goldSilverRatio}x</span>
+            </div>
+
+            <span className="hidden md:inline text-sage-400">|</span>
+
+            <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono text-pine-600">
+              <Clock className="w-3.5 h-3.5 text-jade-600" />
+              <span>
+                {overview.lastSuccessfulSync
+                  ? formatISTTimestamp(overview.lastSuccessfulSync)
+                  : 'Syncing...'}
               </span>
             </div>
 
-            <div className="space-y-4">
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.55rem] font-bold tracking-tight text-pine-950 leading-[1.06]">
-                Precision Bullion,{' '}
-                <span className="jade-gradient-text">Delivered at 7 AM.</span>
-              </h1>
-              <p className="text-sm sm:text-base text-pine-600 max-w-xl leading-relaxed">
-                Real-time Indian wholesale gold (24K, 22K per 10g) and fine silver (1kg) spot intelligence — built with 3D specimen inspection, live valuation math, and exact 07:00 AM IST Telegram broadcasts.
-              </p>
-            </div>
+            <button
+              onClick={() => setActiveView('telegram')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-pine-900 hover:bg-pine-800 text-sage-50 text-[11px] font-semibold transition-all cursor-pointer"
+            >
+              <Send className="w-3 h-3 text-gold-200" />
+              <span className="hidden sm:inline">07:00 AM Alerts</span>
+              <span className="sm:hidden">Alerts</span>
+            </button>
+          </div>
+        </header>
 
-            {/* Dynamic-Island Style Floating Live Spot Capsule (Signature Non-Boxy Element!) */}
-            <div className="rounded-[28px] bg-gradient-to-r from-[#11241E] via-[#163028] to-[#11241E] text-sage-50 p-5 sm:p-6 shadow-[0_24px_54px_-18px_rgba(12,26,21,0.45)] border border-sage-300/20 relative overflow-hidden">
-              <div className="absolute -top-12 right-8 w-44 h-44 rounded-full bg-jade-400/15 blur-3xl pointer-events-none" />
+        {/* Stale Banner (only when API fails) */}
+        {overview.isStale && (
+          <div className="mx-5 sm:mx-8 mt-4 rounded-xl bg-amber-100/80 border border-amber-300/80 px-4 py-2.5 flex items-center gap-2.5 text-xs text-amber-950">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              <strong>Stale Snapshot:</strong>{' '}
+              {overview.staleReason || 'Serving last verified market snapshot.'}
+            </span>
+          </div>
+        )}
 
-              {/* Top Pill Switcher + Refresh */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-sage-200/10">
-                <div className="inline-flex items-center gap-1 bg-sage-50/10 p-1 rounded-full text-xs font-mono">
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 px-5 sm:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto">
+          {/* =============================================================== */}
+          {/* VIEW 1: MARKET DESK (Robinhood × Apple Stocks × Mercury Split) */}
+          {/* =============================================================== */}
+          {activeView === 'desk' && (
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+              {/* LEFT / CENTER 8 COLUMNS: Monumental Price + Interactive Chart + Market Strip */}
+              <div className="xl:col-span-8 space-y-6">
+                {/* Mobile Metal Switcher (since left sidebar is hidden on mobile) */}
+                <div className="flex lg:hidden items-center gap-2 overflow-x-auto pb-1">
                   {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((m) => (
                     <button
                       key={m}
                       onClick={() => setActiveMetal(m)}
-                      className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold shrink-0 transition-all ${
                         activeMetal === m
-                          ? 'bg-gold-300 text-pine-950 font-bold shadow-sm'
-                          : 'text-sage-200 hover:text-white'
+                          ? 'bg-pine-900 text-gold-200'
+                          : 'bg-sage-50/80 text-pine-700 border border-sage-300'
                       }`}
                     >
                       {m === 'gold_24k' ? '24K · 10g' : m === 'gold_22k' ? '22K · 10g' : 'Silver · 1kg'}
@@ -165,153 +457,339 @@ export default function DashboardPage() {
                   ))}
                 </div>
 
-                <button
-                  onClick={handleManualRefresh}
-                  disabled={isRefreshing || cooldownRemaining > 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sage-50/10 hover:bg-sage-50/20 text-[11px] font-mono text-sage-200 transition-all cursor-pointer disabled:opacity-45"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
-                  <span>{cooldownRemaining > 0 ? `${cooldownRemaining}s` : 'Refresh'}</span>
-                </button>
+                {/* Live Quote Hero Readout (Clean Apple Stocks / Robinhood Feel) */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-jade-700 font-semibold">
+                      {activeMetal === 'silver' ? 'XAG / INR' : 'XAU / INR'} ·{' '}
+                      {activeRate.unit === '10g' ? '10 GRAMS' : '1 KILOGRAM'}
+                    </span>
+                    <span className="text-xs text-pine-500">•</span>
+                    <span className="text-xs text-pine-600">{activeRate.purity}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <h1 className="font-mono text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-pine-950 tabular-numbers leading-none">
+                      {activeRate.price ? formatINR(activeRate.price) : 'Syncing...'}
+                    </h1>
+                    <span className="text-sm font-mono font-semibold text-pine-500">INR</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono">
+                    {activeRate.price !== null && (
+                      <span
+                        className={`inline-flex items-center gap-1 font-semibold ${
+                          isPositive ? 'text-jade-700' : 'text-rose-800'
+                        }`}
+                      >
+                        {isPositive ? (
+                          <TrendingUp className="w-4 h-4" />
+                        ) : (
+                          <TrendingDown className="w-4 h-4" />
+                        )}
+                        {formatChangeDelta(activeRate.changeAmount)} (
+                        {formatPercentage(activeRate.changePercentage)}) Today
+                      </span>
+                    )}
+                    <span className="text-sage-400">•</span>
+                    <span className="text-pine-600">
+                      Prior Close:{' '}
+                      <strong className="text-pine-950 tabular-numbers">
+                        {activeRate.previousClose
+                          ? formatINR(activeRate.previousClose)
+                          : '—'}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Interactive Live Area Curve */}
+                <div className="pt-2">
+                  <HistoricalChart activeMetal={activeMetal} />
+                </div>
+
+                {/* All 3 Benchmarks Quick Glance Strip */}
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-pine-600 font-semibold">
+                      All India Bullion Benchmarks
+                    </span>
+                    <span className="text-[11px] font-mono text-pine-500">
+                      Click to switch active terminal
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((m) => {
+                      const rate = overview.rates[m];
+                      const selected = activeMetal === m;
+                      const up = (rate.changeAmount ?? 0) >= 0;
+
+                      return (
+                        <button
+                          key={m}
+                          onClick={() => setActiveMetal(m)}
+                          className={`text-left rounded-2xl p-4 transition-all cursor-pointer border ${
+                            selected
+                              ? 'bg-pine-900 text-sage-50 border-pine-800 shadow-lg shadow-pine-950/20'
+                              : 'bg-sage-50/75 hover:bg-sage-50 text-pine-950 border-sage-300/80'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[11px] font-mono">
+                            <span className={selected ? 'text-gold-200' : 'text-pine-600'}>
+                              {m === 'gold_24k'
+                                ? '24K GOLD · 10g'
+                                : m === 'gold_22k'
+                                ? '22K GOLD · 10g'
+                                : 'SILVER · 1kg'}
+                            </span>
+                            <ArrowUpRight
+                              className={`w-3.5 h-3.5 ${
+                                selected ? 'text-gold-300' : 'text-pine-400'
+                              }`}
+                            />
+                          </div>
+
+                          <div className="font-mono text-xl font-bold tabular-numbers mt-2">
+                            {rate.price ? formatINR(rate.price) : '—'}
+                          </div>
+
+                          <div className="flex items-center justify-between mt-1.5 text-[11px] font-mono">
+                            <span
+                              className={`font-semibold ${
+                                selected
+                                  ? up
+                                    ? 'text-emerald-300'
+                                    : 'text-rose-300'
+                                  : up
+                                  ? 'text-jade-700'
+                                  : 'text-rose-800'
+                              }`}
+                            >
+                              {rate.price !== null ? formatPercentage(rate.changePercentage) : '—'}
+                            </span>
+                            <span className={selected ? 'text-sage-400' : 'text-pine-500'}>
+                              Prev {rate.previousClose ? formatINR(rate.previousClose) : '—'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Compact Market Telemetry Row */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-pine-900/12 text-xs">
+                  <div>
+                    <div className="text-[10px] font-mono uppercase text-pine-500">Source Feed</div>
+                    <div className="font-semibold text-pine-950 mt-0.5">GoldAPI.io Spot</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-mono uppercase text-pine-500">Gold / Silver</div>
+                    <div className="font-mono font-semibold text-pine-950 mt-0.5">{goldSilverRatio}x</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-mono uppercase text-pine-500">Telegram Cron</div>
+                    <div className="font-mono font-semibold text-jade-700 mt-0.5">07:00 AM IST</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-mono uppercase text-pine-500">Tax Basis</div>
+                    <div className="font-semibold text-pine-950 mt-0.5">Ex-Duty &amp; GST</div>
+                  </div>
+                </div>
               </div>
 
-              {/* Monumental Price + Delta Row */}
-              <div className="relative z-10 pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              {/* RIGHT 4 COLUMNS: Live 3D Specimen + Robinhood-Style Quick Valuation Ticket */}
+              <div className="xl:col-span-4 space-y-5">
+                {/* Interactive 3D Specimen Viewer */}
+                <BullionVaultCanvas
+                  activeMetal={activeMetal}
+                  onMetalChange={(m) => setActiveMetal(m)}
+                  compact
+                />
+
+                {/* Quick Valuation Ticket */}
+                <div className="rounded-3xl bg-sage-50/85 backdrop-blur-md border border-sage-300/80 p-5 shadow-calm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-display text-sm font-bold text-pine-950">
+                        Quick Valuation
+                      </div>
+                      <div className="text-[11px] text-pine-600">
+                        {activeRate.metalName}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setActiveView('calculator')}
+                      className="text-[11px] font-mono font-semibold text-jade-700 hover:text-pine-950 transition-colors cursor-pointer"
+                    >
+                      Expand →
+                    </button>
+                  </div>
+
+                  {/* Quick Weight Chips */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: '1g', q: 1, u: 'grams' as const },
+                      { label: '10g', q: 10, u: 'grams' as const },
+                      { label: '1 Tola', q: 1, u: 'tola' as const },
+                      { label: '100g', q: 100, u: 'grams' as const },
+                      { label: '1 kg', q: 1, u: 'kilo' as const },
+                    ].map((p) => {
+                      const active = quickQty === p.q && quickUnit === p.u;
+                      return (
+                        <button
+                          key={p.label}
+                          onClick={() => {
+                            setQuickQty(p.q);
+                            setQuickUnit(p.u);
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-pine-900 text-gold-200'
+                              : 'bg-sage-200/75 text-pine-700 hover:bg-sage-200'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Weight + Unit Row */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input
+                      type="number"
+                      min="0.1"
+                      step="any"
+                      value={quickQty}
+                      onChange={(e) => setQuickQty(Math.max(0, parseFloat(e.target.value) || 0))}
+                      className="w-full rounded-xl bg-sage-100 border border-sage-300 px-3 py-2.5 font-mono text-sm font-bold text-pine-950 focus:outline-none focus:border-jade-600"
+                    />
+                    <select
+                      value={quickUnit}
+                      onChange={(e) =>
+                        setQuickUnit(e.target.value as 'grams' | 'tola' | 'kilo')
+                      }
+                      className="w-full rounded-xl bg-sage-100 border border-sage-300 px-3 py-2.5 text-xs font-semibold text-pine-950 focus:outline-none focus:border-jade-600 cursor-pointer"
+                    >
+                      <option value="grams">Grams (g)</option>
+                      <option value="tola">Tola (11.66g)</option>
+                      <option value="kilo">Kilograms (kg)</option>
+                    </select>
+                  </div>
+
+                  {/* Output Bar */}
+                  <div className="rounded-2xl bg-pine-900 text-sage-50 px-4 py-3.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[10px] font-mono uppercase text-sage-400">
+                        Est. Spot Value ({quickGrams.toFixed(1)}g)
+                      </div>
+                      <div className="font-mono text-xl font-bold satin-gold-text tabular-numbers mt-0.5">
+                        {formatINR(quickEstimatedINR)}
+                      </div>
+                    </div>
+                    <div className="text-right text-[10px] font-mono text-sage-300">
+                      ₹{Math.round(activePerGram).toLocaleString('en-IN')}/g
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* VIEW 2: 3D ASSAY VAULT (Dedicated Wide Inspection Studio)       */}
+          {/* =============================================================== */}
+          {activeView === 'vault' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7">
+                <BullionVaultCanvas
+                  activeMetal={activeMetal}
+                  onMetalChange={(m) => setActiveMetal(m)}
+                  compact={false}
+                />
+              </div>
+
+              <div className="lg:col-span-5 space-y-6">
                 <div>
-                  <div className="text-[11px] font-mono text-sage-300/80 flex items-center gap-1.5 mb-1">
-                    <Sparkles className="w-3 h-3 text-gold-300" />
-                    <span>{spotlightRate.metalName}</span>
+                  <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-jade-700 font-semibold">
+                    Interactive 3D Mint Inspection
                   </div>
-                  <div className="flex items-baseline gap-2.5">
-                    <span
-                      className={`font-mono text-4xl sm:text-5xl font-bold tracking-tight tabular-numbers ${
-                        activeMetal === 'silver' ? 'text-sage-50' : 'satin-gold-text'
-                      }`}
-                    >
-                      {spotlightRate.price ? formatINR(spotlightRate.price) : 'Syncing...'}
-                    </span>
-                    <span className="text-xs font-mono text-sage-300 uppercase">INR</span>
-                  </div>
+                  <h2 className="font-display text-3xl font-bold text-pine-950 tracking-tight mt-1">
+                    {activeRate.metalName}
+                  </h2>
+                  <p className="text-sm text-pine-600 mt-1.5 leading-relaxed">
+                    Inspect the cast bullion geometry, hallmark engraving, and live INR spot conversion in real time. Click and drag directly on the specimen to rotate 360°.
+                  </p>
                 </div>
 
-                <div className="flex flex-col sm:items-end gap-1.5">
-                  {spotlightRate.price !== null && (
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold ${
-                        isSpotlightPositive
-                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
-                          : 'bg-rose-500/20 text-rose-200 border border-rose-400/30'
-                      }`}
-                    >
-                      {isSpotlightPositive ? (
-                        <TrendingUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <TrendingDown className="w-3.5 h-3.5" />
-                      )}
-                      {formatChangeDelta(spotlightRate.changeAmount)} (
-                      {formatPercentage(spotlightRate.changePercentage)})
+                <div className="divide-y divide-pine-900/15 border-y border-pine-900/15 text-xs">
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono text-pine-500 uppercase">Live Spot</span>
+                    <span className="font-mono text-lg font-bold text-pine-950 tabular-numbers">
+                      {activeRate.price ? formatINR(activeRate.price) : '—'}
                     </span>
-                  )}
-                  <span className="text-[11px] font-mono text-sage-300/75">
-                    Prior Close:{' '}
-                    <strong className="text-sage-100">
-                      {spotlightRate.previousClose
-                        ? formatINR(spotlightRate.previousClose)
-                        : '—'}
-                    </strong>
-                  </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono text-pine-500 uppercase">Fineness / Purity</span>
+                    <span className="font-semibold text-pine-900">{activeRate.purity}</span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono text-pine-500 uppercase">Standard Unit</span>
+                    <span className="font-mono font-semibold text-pine-900 uppercase">
+                      {activeRate.unit === '10g' ? '10 Grams' : '1 Kilogram (1000g)'}
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono text-pine-500 uppercase">Per Gram Spot</span>
+                    <span className="font-mono font-semibold text-pine-900 tabular-numbers">
+                      ₹{Math.round(activePerGram).toLocaleString('en-IN')}/g
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono text-pine-500 uppercase">Prior Close</span>
+                    <span className="font-mono font-semibold text-pine-900 tabular-numbers">
+                      {activeRate.previousClose ? formatINR(activeRate.previousClose) : '—'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
+          )}
 
-            {/* Action Pills + Compact Telemetry */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="#calculator"
-                  className="inline-flex items-center gap-2 bg-pine-900 hover:bg-pine-800 text-sage-50 text-xs sm:text-sm font-semibold px-5 py-3 rounded-full transition-all shadow-md shadow-pine-950/15"
-                >
-                  <span>Valuation Studio</span>
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-                <a
-                  href="#trajectory"
-                  className="inline-flex items-center gap-2 bg-sage-50/85 hover:bg-sage-50 text-pine-900 border border-sage-300 text-xs sm:text-sm font-semibold px-5 py-3 rounded-full transition-all"
-                >
-                  <span>View Session Curve</span>
-                </a>
-              </div>
-
-              <div className="flex items-center gap-3 text-[11px] font-mono text-pine-600">
-                <span className="inline-flex items-center gap-1">
-                  <Scale className="w-3.5 h-3.5 text-jade-600" />
-                  Au/Ag: <strong className="text-pine-950">{goldSilverRatio}x</strong>
-                </span>
-                <span>•</span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-jade-600" />
-                  {overview.lastSuccessfulSync
-                    ? formatISTTimestamp(overview.lastSuccessfulSync)
-                    : 'Live'}
-                </span>
-              </div>
+          {/* =============================================================== */}
+          {/* VIEW 3: VALUATION STUDIO (Full Interactive Slider Calculator)   */}
+          {/* =============================================================== */}
+          {activeView === 'calculator' && (
+            <div className="space-y-8">
+              <BullionCalculator overview={overview} />
             </div>
-          </div>
+          )}
 
-          {/* Right 5 Columns: Sculptural Vault Arch 3D Pedestal with Floating Depth Chips */}
-          <div className="lg:col-span-5">
-            <BullionVaultCanvas
-              activeMetal={activeMetal}
-              activePrice={spotlightRate.price}
-              onMetalChange={(m) => setActiveMetal(m)}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 3. ELEVATED SPARKLINE CAPSULE RIBBONS (Interactive, Tactile, Zero Box Grid!) */}
-      <section id="quotes" className="space-y-6 scroll-mt-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-jade-700 font-semibold">
-              <span className="w-4 h-px bg-jade-600" />
-              <span>Live Benchmark Desk</span>
+          {/* =============================================================== */}
+          {/* VIEW 4: TELEGRAM DESK (07:00 AM IST Broadcast + Phone Mockup)   */}
+          {/* =============================================================== */}
+          {activeView === 'telegram' && (
+            <div className="py-2">
+              <NotificationSettings config={DEFAULT_NOTIFICATION_CONFIG} />
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight mt-1">
-              Standardized Wholesale Quotes
-            </h2>
+          )}
+        </main>
+
+        {/* Clean Single-Line Compliance Footer */}
+        <footer className="mt-auto border-t border-pine-900/12 px-5 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-pine-600">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-jade-600 shrink-0" />
+            <span>
+              International wholesale spot prices in INR via <strong>GoldAPI.io</strong> (Ex-Customs &amp; GST) — not official IBJA domestic retail rates.
+            </span>
           </div>
-          <p className="text-xs text-pine-600">
-            Click any bullion ribbon to inspect its 3D specimen above.
-          </p>
-        </div>
-
-        <PriceOverview
-          rates={overview.rates}
-          activeMetal={activeMetal}
-          onSelectMetal={(m) => setActiveMetal(m)}
-        />
-      </section>
-
-      {/* 4. SCULPTED ROUNDED-40PX EVERGREEN PINE AURORA ISLAND (Spot Trajectory) */}
-      <section id="trajectory" className="scroll-mt-24">
-        <HistoricalChart overview={overview} />
-      </section>
-
-      {/* 5. INTERACTIVE SLIDER VALUATION STUDIO */}
-      <section id="calculator" className="scroll-mt-24">
-        <BullionCalculator overview={overview} />
-      </section>
-
-      {/* 6. TELEGRAM BROADCAST DESK + REALISTIC CHAT PHONE FRAME */}
-      <section id="alerts" className="scroll-mt-24">
-        <NotificationSettings config={DEFAULT_NOTIFICATION_CONFIG} />
-      </section>
-
-      {/* 7. CLEAN EDITORIAL MARKET DISCLOSURE */}
-      <section>
-        <BenchmarkExplainer />
-      </section>
+          <span className="font-mono text-[10px] text-pine-500 shrink-0">
+            AurumAlert • Exact 07:00 AM IST Cloud Cron
+          </span>
+        </footer>
+      </div>
     </div>
   );
 }
