@@ -47,7 +47,7 @@ export function ManualTriggerButton() {
     <div className="space-y-2">
       <div className="flex items-center gap-3">
         <Button
-          variant="secondary"
+          variant="primary"
           size="md"
           onClick={handleTestDispatch}
           isLoading={isLoading}
@@ -60,15 +60,15 @@ export function ManualTriggerButton() {
       </div>
 
       {feedback.type === 'success' && (
-        <div className="flex items-center gap-1.5 text-xs text-emerald-900 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
-          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="flex items-center gap-1.5 text-xs text-emerald-200 bg-emerald-500/15 px-3 py-2 rounded-xl border border-emerald-400/30">
+          <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{feedback.message}</span>
         </div>
       )}
 
       {feedback.type === 'error' && (
-        <div className="flex items-start gap-1.5 text-xs text-rose-900 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 max-w-md">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-1.5 text-xs text-blush-200 bg-blush-500/20 px-3 py-2 rounded-xl border border-blush-400/35 max-w-md">
+          <AlertTriangle className="w-4 h-4 text-blush-300 shrink-0 mt-0.5" />
           <span>{feedback.message}</span>
         </div>
       )}

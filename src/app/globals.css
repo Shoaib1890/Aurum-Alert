@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #f1f6fc;
-  --foreground: #0a1426;
+  --background: #120a1a;
+  --foreground: #f8effb;
 }
 
 html {
@@ -13,12 +13,13 @@ html {
 
 body {
   color: var(--foreground);
-  background-color: #f1f6fc;
+  background-color: #120a1a;
   background-image:
-    radial-gradient(ellipse 68% 50% at 8% 0%, rgba(178, 212, 250, 0.56), transparent 68%),
-    radial-gradient(ellipse 58% 46% at 92% 4%, rgba(196, 209, 255, 0.48), transparent 66%),
-    radial-gradient(ellipse 64% 50% at 48% 48%, rgba(204, 231, 248, 0.45), transparent 72%),
-    radial-gradient(ellipse 58% 44% at 88% 96%, rgba(186, 210, 244, 0.44), transparent 68%);
+    radial-gradient(ellipse 68% 48% at 10% 0%, rgba(232, 77, 149, 0.26), transparent 65%),
+    radial-gradient(ellipse 60% 48% at 92% 4%, rgba(147, 74, 214, 0.25), transparent 65%),
+    radial-gradient(ellipse 62% 50% at 52% 46%, rgba(244, 114, 182, 0.14), transparent 70%),
+    radial-gradient(ellipse 56% 44% at 88% 95%, rgba(245, 158, 110, 0.16), transparent 68%),
+    radial-gradient(ellipse 52% 42% at 8% 92%, rgba(139, 92, 246, 0.18), transparent 68%);
   background-attachment: fixed;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
@@ -31,59 +32,68 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Frosted Glacier Bento Card */
-.bento-card {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(178, 201, 228, 0.52);
+/* Luminous Frosted Plum-Quartz Bento Card */
+.velvet-card {
+  background: linear-gradient(
+    160deg,
+    rgba(39, 24, 54, 0.78) 0%,
+    rgba(25, 15, 36, 0.86) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(250, 155, 198, 0.16);
   box-shadow:
-    0 18px 42px -22px rgba(10, 20, 38, 0.13),
-    0 2px 8px -2px rgba(10, 20, 38, 0.04);
+    0 24px 54px -22px rgba(7, 3, 12, 0.75),
+    inset 0 1px 0 rgba(255, 228, 240, 0.10);
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
-.bento-card:hover {
-  border-color: rgba(59, 130, 246, 0.36);
+.velvet-card:hover {
+  border-color: rgba(244, 114, 182, 0.36);
   box-shadow:
-    0 24px 54px -20px rgba(10, 20, 38, 0.17),
-    0 6px 16px -4px rgba(37, 99, 235, 0.08);
+    0 28px 62px -20px rgba(232, 77, 149, 0.18),
+    inset 0 1px 0 rgba(255, 228, 240, 0.18);
 }
 
-/* Deep Royal Midnight Navy Hero Panel */
-.navy-panel {
-  background: linear-gradient(145deg, #0b162a 0%, #10213e 55%, #0c172c 100%);
-  border: 1px solid rgba(148, 185, 238, 0.18);
+/* Signature Rose-Plum Flagship Spotlight Panel */
+.rose-spotlight {
+  background: linear-gradient(
+    135deg,
+    rgba(64, 24, 62, 0.92) 0%,
+    rgba(40, 19, 58, 0.94) 52%,
+    rgba(26, 14, 42, 0.96) 100%
+  );
+  border: 1px solid rgba(244, 114, 182, 0.28);
   box-shadow:
-    0 24px 56px -18px rgba(10, 20, 38, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 28px 68px -20px rgba(232, 77, 149, 0.26),
+    inset 0 1px 0 rgba(255, 228, 240, 0.18);
 }
 
-/* FinTech Cobalt & Metallic Text Gradients */
-.cobalt-gradient-text {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #0284c7 100%);
+/* Rose-Gold & Pink Champagne Text Gradients */
+.rose-gradient-text {
+  background: linear-gradient(135deg, #ffe4f0 0%, #fa9bc6 48%, #f472b6 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.gold-shimmer-text {
-  background: linear-gradient(135deg, #fff3c4 0%, #fcd34d 45%, #d99b26 100%);
+.rosegold-shimmer-text {
+  background: linear-gradient(135deg, #fff5e6 0%, #fde0a6 42%, #f9a8d4 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Cool Glacier Scrollbar */
+/* Velvet Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #e9f1fa;
+  background: #140b1d;
 }
 ::-webkit-scrollbar-thumb {
-  background: #b6cbe3;
+  background: #3d2654;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
+  background: #e84d95;
 }

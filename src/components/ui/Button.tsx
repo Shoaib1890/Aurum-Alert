@@ -18,25 +18,25 @@ export function Button({
 }: ButtonProps) {
   const variantStyles = {
     primary:
-      'bg-navy-950 text-white hover:bg-navy-850 active:bg-navy-950 disabled:bg-glacier-200 disabled:text-navy-400 shadow-sm',
+      'bg-gradient-to-r from-blush-500 via-pink-500 to-fuchsia-500 text-white hover:brightness-110 active:brightness-95 disabled:opacity-45 shadow-md shadow-blush-600/25',
     secondary:
-      'bg-cobalt-600 text-white hover:bg-cobalt-700 active:bg-cobalt-700 disabled:bg-glacier-200 disabled:text-navy-400 shadow-sm',
+      'bg-plum-800 text-plum-100 border border-blush-300/25 hover:bg-plum-700 hover:border-blush-400/40 disabled:opacity-45',
     outline:
-      'border border-glacier-300 text-navy-900 bg-white/90 hover:bg-white hover:border-cobalt-400 disabled:bg-glacier-100 disabled:text-navy-400',
+      'border border-blush-300/25 text-plum-100 bg-plum-900/60 hover:bg-plum-800/80 hover:border-blush-400/45 disabled:opacity-45',
     ghost:
-      'text-navy-600 hover:bg-glacier-200/70 hover:text-navy-950 disabled:text-navy-400',
+      'text-plum-300 hover:bg-plum-800/60 hover:text-white disabled:opacity-45',
   };
 
   const sizeStyles = {
     sm: 'text-xs px-3.5 py-2 rounded-xl font-medium',
-    md: 'text-sm px-4 py-2.5 rounded-xl font-medium',
+    md: 'text-sm px-4 py-2.5 rounded-xl font-semibold',
     lg: 'text-sm px-6 py-3 rounded-xl font-semibold',
   };
 
   return (
     <button
       className={twMerge(
-        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-cobalt-500/40 focus:ring-offset-1',
+        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blush-400/50 focus:ring-offset-1 focus:ring-offset-plum-950',
         variantStyles[variant],
         sizeStyles[size],
         className
