@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { StatusBanner } from '@/components/dashboard/StatusBanner';
 import { BenchmarkExplainer } from '@/components/dashboard/BenchmarkExplainer';
 import { PriceOverview } from '@/components/dashboard/PriceOverview';
 import { HistoricalChart } from '@/components/dashboard/HistoricalChart';
@@ -20,10 +19,10 @@ import {
 import {
   TrendingUp,
   TrendingDown,
-  ArrowUpRight,
-  Radio,
-  Sparkles,
-  Scale,
+  RefreshCw,
+  AlertTriangle,
+  ArrowRight,
+  Clock,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -87,9 +86,6 @@ export default function DashboardPage() {
 
   const spotlightRate = overview.rates[activeMetal];
   const isSpotlightPositive = (spotlightRate.changeAmount ?? 0) >= 0;
-  const secondaryMetals = (['gold_24k', 'gold_22k', 'silver'] as MetalType[]).filter(
-    (m) => m !== activeMetal
-  );
 
   const goldSilverRatio =
     overview.rates.gold_24k.price && overview.rates.silver.price
@@ -101,175 +97,181 @@ export default function DashboardPage() {
       : '—';
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-16 sm:space-y-20">
       {/* 1. Continuous Evergreen Pine Ticker Tape */}
       <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8">
         <MarketTickerTape overview={overview} />
       </div>
 
-      {/* 2. Calm FinTech Command Title & Asymmetric Bento Hero */}
-      <section id="desk" className="space-y-6 scroll-mt-24">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sage-50/90 border border-sage-300 text-jade-700 text-[11px] font-mono font-semibold shadow-xs">
-              <Radio className="w-3.5 h-3.5 text-jade-600" />
-              <span>LIVE FOREX • XAU/INR &amp; XAG/INR</span>
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-pine-950 leading-[1.1]">
-              Indian Bullion{' '}
-              <span className="jade-gradient-text">Spot Command Desk</span>
-            </h1>
+      {/* Stale warning if API ever degrades */}
+      {overview.isStale && (
+        <div className="border-l-2 border-amber-600 bg-amber-100/60 px-4 py-3 flex items-start gap-3 text-xs text-amber-950">
+          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-semibold">Stale Market Snapshot: </span>
+            {overview.staleReason || 'Serving last verified market snapshot.'}
+          </div>
+        </div>
+      )}
+
+      {/* 2. OPEN-CANVAS ARCHITECTURAL HERO + VAULT ARCH 3D PEDESTAL (Zero Box-Box!) */}
+      <section id="desk" className="scroll-mt-24 pt-1 sm:pt-3">
+        {/* Top Architectural Hairline Metadata Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-pine-800/15 text-[11px] font-mono text-pine-600">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-jade-700 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-jade-500 animate-pulse" />
+              01 / LIVE FOREX SPOT
+            </span>
+            <span className="hidden sm:inline text-sage-400">|</span>
+            <span className="hidden sm:inline">GoldAPI.io • XAU/INR &amp; XAG/INR</span>
           </div>
 
-          <p className="text-sm text-pine-600 max-w-md md:text-right leading-relaxed">
-            Real-time 24K &amp; 22K Gold (10g) and Fine Silver (1kg) spot rates in INR, paired with 3D WebGL inspection and exact 07:00 AM IST Telegram broadcasts.
-          </p>
+          <div className="flex items-center gap-4">
+            {overview.cacheInfo?.isCached && (
+              <span className="hidden md:inline-flex items-center gap-1 text-pine-600">
+                <Clock className="w-3 h-3 text-jade-600" />
+                Cached {Math.floor(overview.cacheInfo.cacheAgeSeconds / 60)}m ago
+              </span>
+            )}
+            <span>
+              Sync:{' '}
+              <strong className="text-pine-900">
+                {overview.lastSuccessfulSync
+                  ? formatISTTimestamp(overview.lastSuccessfulSync)
+                  : 'Pending'}
+              </strong>
+            </span>
+            <button
+              onClick={handleManualRefresh}
+              disabled={isRefreshing || cooldownRemaining > 0}
+              className="inline-flex items-center gap-1.5 text-pine-950 hover:text-jade-700 font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span>{cooldownRemaining > 0 ? `${cooldownRemaining}s` : 'Refresh'}</span>
+            </button>
+          </div>
         </div>
 
-        {/* 12-Column Asymmetric Bento Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left 7 Columns: Deep Evergreen Pine Spotlight + 2 Muted Sage Tiles */}
-          <div className="lg:col-span-7 flex flex-col gap-5">
-            <div className="pine-panel rounded-3xl p-6 sm:p-7 text-sage-50 relative overflow-hidden flex-1 flex flex-col justify-between">
-              <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-jade-400/15 blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-gold-300/10 blur-3xl pointer-events-none" />
+        {/* Main Open-Canvas Split: Typographic Spot Spotlight Left + Vault Arch 3D Right */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center pt-8 sm:pt-10">
+          {/* Left 7 Columns: Pure Open Canvas Typographic Authority */}
+          <div className="lg:col-span-7 space-y-8">
+            <div className="space-y-3">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-bold tracking-tight text-pine-950 leading-[1.06]">
+                Indian Bullion{' '}
+                <span className="jade-gradient-text">Spot Desk</span>
+              </h1>
+              <p className="text-sm sm:text-base text-pine-600 max-w-xl leading-relaxed">
+                Live wholesale gold (24K, 22K per 10g) and fine silver (1kg) spot rates in INR, paired with 3D specimen inspection and exact 07:00 AM IST Telegram broadcasts.
+              </p>
+            </div>
 
-              <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sage-300 mb-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-gold-300" />
-                    <span>
-                      Active Spot Benchmark •{' '}
-                      {spotlightRate.unit === '10g' ? 'Per 10 Grams' : 'Per 1 Kilogram'}
-                    </span>
-                  </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-sage-50 tracking-tight">
-                    {spotlightRate.metalName}
-                  </h2>
-                  <p className="text-xs text-sage-300/80 mt-0.5">{spotlightRate.purity}</p>
-                </div>
-
-                {/* Quick Metal Pills */}
-                <div className="inline-flex rounded-xl bg-sage-50/10 backdrop-blur-md p-1 border border-sage-200/15 text-xs font-semibold">
-                  {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((m) => (
-                    <button
-                      key={m}
-                      onClick={() => setActiveMetal(m)}
-                      className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                        activeMetal === m
-                          ? 'bg-jade-500 text-sage-50 shadow-sm'
-                          : 'text-sage-200 hover:text-white'
-                      }`}
-                    >
-                      {m === 'gold_24k' ? '24K' : m === 'gold_22k' ? '22K' : 'Silver'}
-                    </button>
-                  ))}
-                </div>
+            {/* Monumental Open-Canvas Live Quote Readout (Zero Card Box!) */}
+            <div className="py-6 border-y border-pine-800/15 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-pine-600 uppercase tracking-wider">
+                <span>
+                  {spotlightRate.metalName} •{' '}
+                  {spotlightRate.unit === '10g' ? 'Per 10 Grams' : 'Per 1 Kilogram'}
+                </span>
+                <span>Au/Ag Ratio: {goldSilverRatio}x</span>
               </div>
 
-              {/* Massive Live Tabular Price */}
-              <div className="relative z-10 my-6">
-                <div className="flex flex-wrap items-baseline gap-3">
+              <div className="flex flex-wrap items-baseline gap-4">
+                <span className="font-mono text-5xl sm:text-6xl font-bold tracking-tight text-pine-950 tabular-numbers">
+                  {spotlightRate.price ? formatINR(spotlightRate.price) : 'Syncing...'}
+                </span>
+                <span className="text-sm font-mono font-semibold text-pine-500">INR</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+                {spotlightRate.price !== null && (
                   <span
-                    className={`text-4xl sm:text-5xl font-bold font-mono tracking-tight tabular-numbers ${
-                      activeMetal === 'silver' ? 'text-sage-50' : 'satin-gold-text'
+                    className={`inline-flex items-center gap-1.5 font-semibold ${
+                      isSpotlightPositive ? 'text-jade-700' : 'text-rose-800'
                     }`}
                   >
-                    {spotlightRate.price ? formatINR(spotlightRate.price) : 'Syncing...'}
+                    {isSpotlightPositive ? (
+                      <TrendingUp className="w-4 h-4" />
+                    ) : (
+                      <TrendingDown className="w-4 h-4" />
+                    )}
+                    {formatChangeDelta(spotlightRate.changeAmount)} (
+                    {formatPercentage(spotlightRate.changePercentage)})
                   </span>
-                  <span className="text-xs font-mono font-semibold text-sage-300 uppercase">
-                    INR / {spotlightRate.unit}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 mt-3">
-                  {spotlightRate.price !== null && (
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-semibold ${
-                        isSpotlightPositive
-                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
-                          : 'bg-rose-500/20 text-rose-200 border border-rose-400/30'
-                      }`}
-                    >
-                      {isSpotlightPositive ? (
-                        <TrendingUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <TrendingDown className="w-3.5 h-3.5" />
-                      )}
-                      {formatChangeDelta(spotlightRate.changeAmount)} (
-                      {formatPercentage(spotlightRate.changePercentage)})
-                    </span>
-                  )}
-
-                  <span className="text-xs font-mono text-sage-300/85">
-                    Prior Close:{' '}
-                    <strong className="text-sage-50">
-                      {spotlightRate.previousClose
-                        ? formatINR(spotlightRate.previousClose)
-                        : '—'}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-
-              {/* Bottom Telemetry Row */}
-              <div className="relative z-10 pt-4 border-t border-sage-200/15 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-sage-300/85">
-                <span className="flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-gold-300" />
-                  <span>
-                    Gold/Silver Ratio: <strong className="text-sage-50">{goldSilverRatio}x</strong>
-                  </span>
-                </span>
-                <span>
-                  Tick:{' '}
-                  {spotlightRate.tradingDate
-                    ? formatISTTimestamp(spotlightRate.tradingDate)
-                    : 'Live'}
+                )}
+                <span className="text-sage-400">•</span>
+                <span className="text-pine-600">
+                  Prior Close:{' '}
+                  <strong className="text-pine-900">
+                    {spotlightRate.previousClose
+                      ? formatINR(spotlightRate.previousClose)
+                      : '—'}
+                  </strong>
                 </span>
               </div>
             </div>
 
-            {/* Bottom Row: 2 Interactive Secondary Metal Sage Tiles */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {secondaryMetals.map((metalKey) => {
+            {/* Interactive 3-Column Open Hairline Metal Switcher (Zero Boxes!) */}
+            <div className="grid grid-cols-3 divide-x divide-pine-800/15">
+              {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metalKey) => {
                 const rate = overview.rates[metalKey];
+                const isSelected = activeMetal === metalKey;
                 const isUp = (rate.changeAmount ?? 0) >= 0;
+
                 return (
                   <button
                     key={metalKey}
                     onClick={() => setActiveMetal(metalKey)}
-                    className="sage-card rounded-2xl p-4 sm:p-5 text-left group cursor-pointer flex flex-col justify-between"
+                    className={`text-left px-3 first:pl-0 last:pr-0 pb-3 transition-all cursor-pointer border-b-2 ${
+                      isSelected
+                        ? 'border-pine-900'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-semibold text-pine-700 group-hover:text-jade-700 transition-colors">
-                        {rate.metalName} ({rate.unit})
-                      </span>
-                      <ArrowUpRight className="w-4 h-4 text-pine-500 group-hover:text-jade-600 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-pine-600">
+                      {metalKey === 'gold_24k'
+                        ? '24K · 10g'
+                        : metalKey === 'gold_22k'
+                        ? '22K · 10g'
+                        : 'Silver · 1kg'}
                     </div>
-
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-2xl font-bold font-mono text-pine-950 tabular-numbers">
-                        {rate.price ? formatINR(rate.price) : '—'}
-                      </span>
-                      {rate.price !== null && (
-                        <span
-                          className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md ${
-                            isUp
-                              ? 'bg-jade-50 text-jade-700 border border-jade-100'
-                              : 'bg-rose-100/70 text-rose-800 border border-rose-200/80'
-                          }`}
-                        >
-                          {formatPercentage(rate.changePercentage)}
-                        </span>
-                      )}
+                    <div className="text-lg sm:text-xl font-bold font-mono text-pine-950 tabular-numbers mt-1">
+                      {rate.price ? formatINR(rate.price) : '—'}
                     </div>
+                    {rate.price !== null && (
+                      <div
+                        className={`text-[11px] font-mono font-medium mt-0.5 ${
+                          isUp ? 'text-jade-700' : 'text-rose-800'
+                        }`}
+                      >
+                        {formatPercentage(rate.changePercentage)}
+                      </div>
+                    )}
                   </button>
                 );
               })}
             </div>
+
+            {/* Clean Action Links */}
+            <div className="flex flex-wrap items-center gap-6 pt-1 text-sm font-semibold">
+              <a
+                href="#calculator"
+                className="inline-flex items-center gap-2 text-pine-950 hover:text-jade-700 border-b-2 border-pine-950 hover:border-jade-700 pb-1 transition-colors"
+              >
+                <span>Open Valuation Ledger</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="#alerts"
+                className="inline-flex items-center gap-2 text-pine-600 hover:text-pine-950 pb-1 transition-colors"
+              >
+                <span>Configure 07:00 AM Telegram</span>
+              </a>
+            </div>
           </div>
 
-          {/* Right 5 Columns: Interactive 3D WebGL Vault Specimen */}
+          {/* Right 5 Columns: Sculptural Vault Arch 3D Pedestal */}
           <div className="lg:col-span-5">
             <BullionVaultCanvas
               activeMetal={activeMetal}
@@ -279,53 +281,48 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* 3. Live Feed Telemetry & Manual Refresh Strip */}
-      <section>
-        <StatusBanner
-          overview={overview}
-          onRefresh={handleManualRefresh}
-          isRefreshing={isRefreshing}
-          cooldownRemaining={cooldownRemaining}
-        />
-      </section>
-
-      {/* 4. Full Benchmark Quotes Breakdown */}
-      <section id="quotes" className="space-y-5 scroll-mt-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      {/* 3. OPEN HAIRLINE BULLION EXCHANGE BOARD (Replaces 3 Repetitive Boxes!) */}
+      <section id="quotes" className="scroll-mt-24">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-5 border-b border-pine-900/20">
           <div>
-            <div className="text-[11px] font-mono font-semibold uppercase tracking-widest text-jade-600 mb-1">
-              Full Market Breakdown
+            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-jade-700 font-semibold">
+              02 / Bullion Exchange Board
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight">
-              Live Benchmark Quotes
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight mt-1">
+              Standardized Spot Benchmarks
             </h2>
           </div>
-          <p className="text-xs text-pine-600">
-            Standardized wholesale spot prices converted to INR via live Forex rates.
+          <p className="text-xs font-mono text-pine-600">
+            Ex-Duty &amp; GST • Converted via Live Interbank FOREX
           </p>
         </div>
 
         <PriceOverview rates={overview.rates} />
       </section>
 
-      {/* 5. Interactive Bullion Valuation Calculator */}
+      {/* 4. FULL-BLEED EDGE-TO-EDGE EVERGREEN PINE TRAJECTORY BAND (Zero Box!) */}
+      <section
+        id="trajectory"
+        className="scroll-mt-24 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-14 sm:py-16 bg-gradient-to-br from-[#10211B] via-[#152C24] to-[#0D1B16] text-sage-50 border-y border-pine-800/60"
+      >
+        <div className="max-w-7xl mx-auto">
+          <HistoricalChart />
+        </div>
+      </section>
+
+      {/* 5. OPEN-CANVAS SWISS VALUATION LEDGER (Underline Inputs, Zero Boxes!) */}
       <section id="calculator" className="scroll-mt-24">
         <BullionCalculator overview={overview} />
       </section>
 
-      {/* 6. Historical Trajectory Chart */}
-      <section id="trajectory" className="scroll-mt-24">
-        <HistoricalChart />
+      {/* 6. OPEN SPLIT TELEGRAM BROADCAST DESK + SINGLE FLOATING MESSAGE PREVIEW */}
+      <section id="alerts" className="scroll-mt-24 pt-12 border-t border-pine-900/15">
+        <NotificationSettings config={DEFAULT_NOTIFICATION_CONFIG} />
       </section>
 
-      {/* 7. Regulatory Disclosure Banner */}
+      {/* 7. MINIMAL HAIRLINE REGULATORY DISCLOSURE */}
       <section>
         <BenchmarkExplainer />
-      </section>
-
-      {/* 8. Automated 07:00 AM IST Telegram Desk */}
-      <section id="alerts" className="scroll-mt-24">
-        <NotificationSettings config={DEFAULT_NOTIFICATION_CONFIG} />
       </section>
     </div>
   );

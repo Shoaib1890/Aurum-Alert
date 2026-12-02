@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { LineChart as ChartIcon } from 'lucide-react';
 import { MetalType, HistoricalDataPoint } from '@/types/bullion';
 import {
   ResponsiveContainer,
@@ -83,76 +82,60 @@ export function HistoricalChart() {
   const chartData = hasRealData ? historyData : sampleTrend;
 
   const getLineColor = () => {
-    if (selectedMetal === 'silver') return '#476A5E';
-    if (selectedMetal === 'gold_22k') return '#A67E31';
-    return '#216349';
+    if (selectedMetal === 'silver') return '#B8CDC1';
+    if (selectedMetal === 'gold_22k') return '#C79F4B';
+    return '#E5C47C';
   };
 
   return (
-    <div className="sage-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-sage-300/75">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-jade-50 border border-sage-300 flex items-center justify-center text-jade-700 shrink-0">
-            <ChartIcon className="w-5 h-5" />
+    <div className="space-y-8">
+      {/* Unboxed Architectural Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-5 border-b border-sage-200/15">
+        <div>
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-gold-200/90 font-semibold">
+            03 / Market Trajectory
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-pine-950 tracking-tight">
-                Spot Price Trajectory
-              </h3>
-              <span className="text-[10px] font-mono font-semibold text-jade-700 bg-jade-50 px-2.5 py-0.5 rounded-md border border-sage-300 uppercase">
-                Live Curve
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-pine-600 mt-0.5">
-              High-precision bullion spot trajectory anchored to active market sessions.
-            </p>
-          </div>
+          <h3 className="font-display text-2xl sm:text-3xl font-bold text-sage-50 tracking-tight mt-1">
+            Spot Volatility &amp; Session Curve
+          </h3>
+          <p className="text-xs sm:text-sm text-sage-300/80 mt-1">
+            Live trajectory anchored directly to active international spot quotes in INR.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <div className="inline-flex rounded-xl bg-sage-200/75 p-1 border border-sage-300/80 font-semibold">
-            <button
-              onClick={() => setSelectedMetal('gold_24k')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                selectedMetal === 'gold_24k'
-                  ? 'bg-pine-900 text-sage-50 shadow-sm'
-                  : 'text-pine-700 hover:text-pine-950'
-              }`}
-            >
-              24K Gold
-            </button>
-            <button
-              onClick={() => setSelectedMetal('gold_22k')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                selectedMetal === 'gold_22k'
-                  ? 'bg-pine-900 text-sage-50 shadow-sm'
-                  : 'text-pine-700 hover:text-pine-950'
-              }`}
-            >
-              22K Gold
-            </button>
-            <button
-              onClick={() => setSelectedMetal('silver')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                selectedMetal === 'silver'
-                  ? 'bg-pine-900 text-sage-50 shadow-sm'
-                  : 'text-pine-700 hover:text-pine-950'
-              }`}
-            >
-              Silver 999
-            </button>
+        {/* Minimalist Underline Controls (Zero Bulky Pill Boxes!) */}
+        <div className="flex flex-wrap items-center gap-8 text-xs font-mono">
+          <div className="flex items-center gap-5">
+            {([
+              { id: 'gold_24k', label: '24K Gold' },
+              { id: 'gold_22k', label: '22K Gold' },
+              { id: 'silver', label: 'Silver 999' },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setSelectedMetal(item.id)}
+                className={`pb-1.5 border-b-2 transition-all cursor-pointer ${
+                  selectedMetal === item.id
+                    ? 'text-gold-200 border-gold-300 font-semibold'
+                    : 'text-sage-400 border-transparent hover:text-sage-100'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
-          <div className="inline-flex rounded-xl bg-sage-200/75 p-1 border border-sage-300/80 font-mono">
+          <span className="hidden sm:inline text-pine-700">|</span>
+
+          <div className="flex items-center gap-4">
             {(['7D', '1M', '3M', '1Y'] as const).map((tf) => (
               <button
                 key={tf}
                 onClick={() => setTimeframe(tf)}
-                className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`pb-1.5 border-b-2 transition-all cursor-pointer ${
                   timeframe === tf
-                    ? 'bg-sage-50 text-pine-950 font-semibold border border-sage-300 shadow-xs'
-                    : 'text-pine-600 hover:text-pine-950'
+                    ? 'text-sage-50 border-jade-400 font-semibold'
+                    : 'text-sage-400 border-transparent hover:text-sage-100'
                 }`}
               >
                 {tf}
@@ -162,28 +145,29 @@ export function HistoricalChart() {
         </div>
       </div>
 
-      <div className="pt-6">
+      {/* Full-Width Open Area Chart directly on the Evergreen Pine Band */}
+      <div className="pt-2">
         {isMounted ? (
-          <div className="h-80 w-full">
+          <div className="h-80 sm:h-96 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 15, right: 20, left: 12, bottom: 5 }}>
+              <AreaChart data={chartData} margin={{ top: 15, right: 20, left: 10, bottom: 5 }}>
                 <defs>
-                  <linearGradient id="bullionGlow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={getLineColor()} stopOpacity={0.28} />
-                    <stop offset="95%" stopColor={getLineColor()} stopOpacity={0.01} />
+                  <linearGradient id="bullionPineGlow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={getLineColor()} stopOpacity={0.32} />
+                    <stop offset="95%" stopColor={getLineColor()} stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#C7D7CE" />
+                <CartesianGrid strokeDasharray="2 6" stroke="rgba(210, 224, 216, 0.14)" vertical={false} />
                 <XAxis
                   dataKey="formattedDate"
-                  stroke="#4F6E5F"
+                  stroke="#829E94"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: '#B8CDC1' }}
+                  axisLine={{ stroke: 'rgba(210, 224, 216, 0.18)' }}
                   fontFamily="monospace"
                 />
                 <YAxis
-                  stroke="#4F6E5F"
+                  stroke="#829E94"
                   fontSize={11}
                   domain={['dataMin - 800', 'dataMax + 800']}
                   tickLine={false}
@@ -197,13 +181,13 @@ export function HistoricalChart() {
                     'Spot Benchmark',
                   ]}
                   contentStyle={{
-                    backgroundColor: '#12241E',
-                    border: '1px solid rgba(184, 205, 193, 0.35)',
-                    borderRadius: '12px',
+                    backgroundColor: '#0D1B16',
+                    border: '1px solid rgba(229, 196, 124, 0.35)',
+                    borderRadius: '10px',
                     color: '#EEF3F0',
                     fontFamily: 'monospace',
                     fontSize: '12px',
-                    boxShadow: '0 14px 32px rgba(15, 30, 25, 0.3)',
+                    boxShadow: '0 16px 36px rgba(0, 0, 0, 0.4)',
                   }}
                 />
                 <Area
@@ -212,15 +196,15 @@ export function HistoricalChart() {
                   stroke={getLineColor()}
                   strokeWidth={2.5}
                   fillOpacity={1}
-                  fill="url(#bullionGlow)"
+                  fill="url(#bullionPineGlow)"
                   dot={{ fill: getLineColor(), r: 3.5, strokeWidth: 0 }}
-                  activeDot={{ r: 6, fill: '#EEF3F0', stroke: getLineColor(), strokeWidth: 2.5 }}
+                  activeDot={{ r: 6, fill: '#0F1E19', stroke: getLineColor(), strokeWidth: 2.5 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="h-80 w-full flex items-center justify-center font-mono text-xs text-pine-500">
+          <div className="h-80 w-full flex items-center justify-center font-mono text-xs text-sage-400">
             Loading spot trajectory...
           </div>
         )}

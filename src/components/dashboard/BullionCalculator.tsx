@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calculator, Scale } from 'lucide-react';
 import { BullionOverview, MetalType } from '@/types/bullion';
 import { formatINR } from '@/lib/utils/formatters';
 
@@ -44,66 +43,47 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
   const estimatedValue = Math.round(grams * perGramPrice);
 
   return (
-    <div className="sage-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-sage-300/75">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-jade-50 border border-sage-300 flex items-center justify-center text-jade-700 shrink-0">
-            <Calculator className="w-5 h-5" />
+    <div className="space-y-8">
+      {/* Unboxed Section Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-pine-900/20">
+        <div>
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-jade-700 font-semibold">
+            04 / Valuation Ledger
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-pine-950 tracking-tight">
-                Portfolio Valuation Calculator
-              </h3>
-              <span className="text-[10px] font-mono font-semibold text-jade-700 bg-jade-50 px-2.5 py-0.5 rounded-md border border-sage-300 uppercase">
-                Live Formula
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-pine-600 mt-0.5">
-              Compute instant bullion spot valuation across grams, tolas, troy ounces, or kilograms.
-            </p>
-          </div>
+          <h3 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight mt-1">
+            Physical Portfolio Calculator
+          </h3>
         </div>
 
-        <div className="inline-flex rounded-xl bg-sage-200/75 p-1 border border-sage-300/80 text-xs font-semibold self-start md:self-auto">
-          <button
-            onClick={() => setSelectedMetal('gold_24k')}
-            className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-              selectedMetal === 'gold_24k'
-                ? 'bg-pine-900 text-sage-50 shadow-sm'
-                : 'text-pine-700 hover:text-pine-950'
-            }`}
-          >
-            24K Gold
-          </button>
-          <button
-            onClick={() => setSelectedMetal('gold_22k')}
-            className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-              selectedMetal === 'gold_22k'
-                ? 'bg-pine-900 text-sage-50 shadow-sm'
-                : 'text-pine-700 hover:text-pine-950'
-            }`}
-          >
-            22K Gold
-          </button>
-          <button
-            onClick={() => setSelectedMetal('silver')}
-            className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-              selectedMetal === 'silver'
-                ? 'bg-pine-900 text-sage-50 shadow-sm'
-                : 'text-pine-700 hover:text-pine-950'
-            }`}
-          >
-            Silver 999
-          </button>
+        {/* Underline Metal Selector (Zero Pill Box!) */}
+        <div className="flex items-center gap-6 text-xs font-mono">
+          {([
+            { id: 'gold_24k', label: '24K Gold' },
+            { id: 'gold_22k', label: '22K Gold' },
+            { id: 'silver', label: 'Silver 999' },
+          ] as const).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setSelectedMetal(item.id)}
+              className={`pb-1.5 border-b-2 transition-all cursor-pointer ${
+                selectedMetal === item.id
+                  ? 'text-pine-950 border-pine-950 font-semibold'
+                  : 'text-pine-500 border-transparent hover:text-pine-900'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-6">
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+      {/* Open 2-Column Swiss Ledger Split with Hairline Divider (Zero Boxes!) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 lg:divide-x lg:divide-pine-900/15 items-center">
+        {/* Left: Minimalist Underline Architectural Inputs */}
+        <div className="lg:col-span-6 lg:pr-12 grid grid-cols-1 sm:grid-cols-2 gap-8">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-pine-600 mb-2">
-              Quantity / Weight
+            <label className="block text-[11px] font-mono uppercase tracking-widest text-pine-600 mb-3">
+              Weight / Quantity
             </label>
             <input
               type="number"
@@ -111,52 +91,51 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
               step="any"
               value={quantity}
               onChange={(e) => setQuantity(Math.max(0, parseFloat(e.target.value) || 0))}
-              className="w-full bg-sage-100/90 border border-sage-300 rounded-xl px-4 py-3.5 text-pine-950 font-mono text-base font-semibold focus:outline-none focus:border-jade-600 focus:bg-sage-50 transition-colors"
+              className="w-full bg-transparent border-0 border-b-2 border-pine-900/30 focus:border-pine-950 pb-2.5 text-pine-950 font-mono text-3xl font-bold focus:outline-none transition-colors tabular-numbers"
               placeholder="10"
             />
+            <p className="text-[11px] font-mono text-pine-500 mt-2">
+              Net pure weight: {grams.toFixed(2)} g
+            </p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-pine-600 mb-2">
-              Measurement Unit
+            <label className="block text-[11px] font-mono uppercase tracking-widest text-pine-600 mb-3">
+              Unit Standard
             </label>
             <select
               value={unit}
               onChange={(e) => setUnit(e.target.value as 'grams' | 'tola' | 'troy_oz' | 'kilo')}
-              className="w-full bg-sage-100/90 border border-sage-300 rounded-xl px-4 py-3.5 text-pine-950 font-sans text-sm font-medium focus:outline-none focus:border-jade-600 focus:bg-sage-50 transition-colors cursor-pointer"
+              className="w-full bg-transparent border-0 border-b-2 border-pine-900/30 focus:border-pine-950 pb-3.5 pt-2 text-pine-950 font-sans text-lg font-semibold focus:outline-none transition-colors cursor-pointer"
             >
-              <option value="grams">Grams (g)</option>
-              <option value="tola">Tola (11.66g — India Standard)</option>
-              <option value="troy_oz">Troy Ounces (31.10g)</option>
-              <option value="kilo">Kilograms (kg)</option>
+              <option value="grams" className="bg-sage-100">Grams (g)</option>
+              <option value="tola" className="bg-sage-100">Tola (11.66g)</option>
+              <option value="troy_oz" className="bg-sage-100">Troy Ounces (31.10g)</option>
+              <option value="kilo" className="bg-sage-100">Kilograms (kg)</option>
             </select>
+            <p className="text-[11px] font-mono text-pine-500 mt-2">
+              Indian &amp; global bullion units
+            </p>
           </div>
         </div>
 
-        {/* Evergreen Pine Valuation Panel */}
-        <div className="lg:col-span-5 pine-panel text-sage-50 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-jade-400/15 blur-2xl pointer-events-none" />
-
-          <div className="relative z-10 flex items-center justify-between text-xs text-sage-300 font-mono mb-2">
-            <span>Estimated Spot Worth</span>
-            <span className="text-gold-200">≈ {grams.toFixed(2)} g</span>
+        {/* Right: Open Monumental INR Valuation Readout */}
+        <div className="lg:col-span-6 lg:pl-12 space-y-3">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-jade-700 font-semibold">
+            Estimated Spot Valuation (Ex-GST)
           </div>
-
-          <div className="relative z-10 my-2">
-            <div className="text-3xl sm:text-4xl font-bold satin-gold-text font-mono tabular-numbers tracking-tight">
-              {formatINR(estimatedValue)}
-            </div>
-            <div className="text-[11px] text-sage-300/85 font-mono mt-1.5">
-              Spot Base: ₹{Math.round(perGramPrice).toLocaleString('en-IN')}/gram (Ex-GST)
-            </div>
+          <div className="font-mono text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-pine-950 tabular-numbers leading-none">
+            {formatINR(estimatedValue)}
           </div>
-
-          <div className="relative z-10 pt-3.5 mt-3 border-t border-sage-200/15 text-[11px] text-sage-300/80 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5 text-gold-300" />
-              <span>Real-time Computation</span>
+          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-mono text-pine-600">
+            <span>
+              Spot Base:{' '}
+              <strong className="text-pine-950">
+                ₹{Math.round(perGramPrice).toLocaleString('en-IN')}/g
+              </strong>
             </span>
-            <span className="text-jade-400 font-mono">Instant</span>
+            <span className="text-sage-400">•</span>
+            <span>Real-time live formula</span>
           </div>
         </div>
       </div>

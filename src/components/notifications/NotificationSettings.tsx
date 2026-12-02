@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, Clock, MessageSquare, ShieldCheck, GitBranch } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { ManualTriggerButton } from './ManualTriggerButton';
 import { NotificationScheduleConfig } from '@/types/bullion';
 
@@ -9,87 +9,69 @@ interface NotificationSettingsProps {
 
 export function NotificationSettings({ config: _config }: NotificationSettingsProps) {
   return (
-    <div className="sage-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-sage-300/75">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-pine-900 text-gold-200 flex items-center justify-center shrink-0 shadow-sm">
-            <Send className="w-5 h-5" />
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      {/* Left 6 Columns: Open Architectural Spec Ledger (Zero Box!) */}
+      <div className="lg:col-span-6 space-y-6">
+        <div>
+          <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-jade-700 font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-jade-500 animate-pulse" />
+            <span>05 / Automated Broadcast Desk</span>
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-pine-950 tracking-tight">
-                Automated Telegram Broadcast Desk
-              </h3>
-              <span className="text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-md bg-jade-50 border border-sage-300 text-jade-700">
-                07:00 AM IST
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-pine-600 mt-0.5">
-              Punctual daily dispatches to both your personal DM and Telegram group via authenticated cloud cron.
-            </p>
+          <h3 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight mt-1.5">
+            Exact 07:00 AM IST Telegram Alerts
+          </h3>
+          <p className="text-sm text-pine-600 mt-2 leading-relaxed">
+            Every morning at 07:00:00 AM IST sharp, AurumAlert broadcasts verified Gold &amp; Silver spot rates simultaneously to both your personal Telegram DM and your members group.
+          </p>
+        </div>
+
+        {/* Clean Hairline Key-Value Spec Rows (Replaces 3 Repetitive Boxes!) */}
+        <div className="divide-y divide-pine-900/15 border-y border-pine-900/15 text-xs">
+          <div className="py-3.5 flex items-center justify-between gap-4">
+            <span className="font-mono uppercase tracking-wider text-pine-500">Schedule</span>
+            <span className="font-mono font-semibold text-pine-950">
+              07:00:00 AM IST · Asia/Kolkata
+            </span>
+          </div>
+          <div className="py-3.5 flex items-center justify-between gap-4">
+            <span className="font-mono uppercase tracking-wider text-pine-500">Recipients</span>
+            <span className="font-semibold text-pine-950">
+              Personal DM + Telegram Group
+            </span>
+          </div>
+          <div className="py-3.5 flex items-center justify-between gap-4">
+            <span className="font-mono uppercase tracking-wider text-pine-500">Cloud Trigger</span>
+            <span className="font-mono text-pine-900">
+              cron-job.org → /api/notifications/dispatch
+            </span>
+          </div>
+          <div className="py-3.5 flex items-center justify-between gap-4">
+            <span className="font-mono uppercase tracking-wider text-pine-500">Security</span>
+            <span className="font-mono text-jade-700 font-semibold">
+              Bearer CRON_SECRET Authenticated
+            </span>
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs px-3 py-1 rounded-full bg-jade-50 border border-sage-300 text-jade-700 font-semibold">
-          <span className="w-1.5 h-1.5 rounded-full bg-jade-500 animate-pulse" />
-          Telegram Active
-        </span>
+        <div className="pt-1">
+          <ManualTriggerButton />
+        </div>
       </div>
 
-      <div className="py-6 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-sage-200/55 border border-sage-300/80">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-pine-600 mb-1.5">
-              <Clock className="w-4 h-4 text-jade-600" />
-              <span>Schedule Rule</span>
-            </div>
-            <div className="text-lg font-bold text-pine-950 font-mono">
-              07:00 AM IST
-            </div>
-            <p className="text-[11px] text-pine-600 font-mono mt-0.5">
-              Exact Daily • Asia/Kolkata Timezone
-            </p>
-          </div>
+      {/* Right 6 Columns: Single Floating Sculpted Telegram Message Preview */}
+      <div className="lg:col-span-6">
+        <div className="pine-panel rounded-[28px] p-6 sm:p-7 font-mono text-xs text-sage-100 relative overflow-hidden">
+          <div className="absolute -top-14 -right-14 w-48 h-48 rounded-full bg-jade-400/15 blur-3xl pointer-events-none" />
 
-          <div className="p-4 rounded-2xl bg-sage-200/55 border border-sage-300/80">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-pine-600 mb-1.5">
-              <MessageSquare className="w-4 h-4 text-jade-600" />
-              <span>Target Channels</span>
-            </div>
-            <div className="text-lg font-bold text-pine-950">
-              DM + Group Broadcast
-            </div>
-            <p className="text-[11px] text-pine-600 font-mono mt-0.5">
-              TELEGRAM_CHAT_ID &amp; GROUP_CHAT_ID
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-sage-200/55 border border-sage-300/80">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-pine-600 mb-1.5">
-              <GitBranch className="w-4 h-4 text-jade-600" />
-              <span>Exact Cloud Cron</span>
-            </div>
-            <div className="text-base font-bold text-pine-950 font-mono">
-              cron-job.org → Vercel API
-            </div>
-            <p className="text-[11px] text-pine-600 font-mono mt-0.5">
-              Bearer CRON_SECRET Protected
-            </p>
-          </div>
-        </div>
-
-        {/* Evergreen Pine Message Preview */}
-        <div className="pine-panel rounded-2xl p-5 sm:p-6 font-mono text-xs text-sage-100">
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-sage-200/15 text-sage-300 text-[11px]">
+          <div className="relative z-10 flex items-center justify-between pb-3.5 mb-4 border-b border-sage-200/15 text-sage-300 text-[11px]">
             <span className="flex items-center gap-1.5 font-semibold text-gold-200">
               <ShieldCheck className="w-4 h-4" />
-              Official Telegram Broadcast Template
+              Telegram Broadcast Format
             </span>
-            <span className="text-[10px] text-sage-400">
-              parse_mode: Markdown
-            </span>
+            <span className="text-[10px] text-sage-400">07:00 AM IST</span>
           </div>
-          <div className="space-y-1.5 text-sage-200 leading-relaxed">
+
+          <div className="relative z-10 space-y-1.5 text-sage-200 leading-relaxed">
             <p className="text-sage-50">Good Morning! ☀️</p>
             <p className="text-gold-200 font-bold">🔔 *AURUM ALERT – DAILY BULLION UPDATE*</p>
             <p className="text-sage-300/80">📅 Date: [Today&apos;s Date in IST]</p>
@@ -115,29 +97,6 @@ export function NotificationSettings({ config: _config }: NotificationSettingsPr
             <p className="text-sage-50 pt-1">Have a great day!</p>
           </div>
         </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-          <div>
-            <h4 className="text-xs font-semibold text-pine-950 uppercase tracking-wider">
-              Manual Test Broadcast
-            </h4>
-            <p className="text-xs text-pine-600 mt-0.5">
-              Trigger a live test message right now to confirm delivery to your DM and configured Telegram group.
-            </p>
-          </div>
-
-          <ManualTriggerButton />
-        </div>
-      </div>
-
-      <div className="pt-4 border-t border-sage-300/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-pine-600 font-mono">
-        <span className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-jade-500" />
-          Webhook: /api/notifications/dispatch (Bearer CRON_SECRET)
-        </span>
-        <span>
-          Exact Daily Trigger: 07:00:00 AM IST (Asia/Kolkata)
-        </span>
       </div>
     </div>
   );

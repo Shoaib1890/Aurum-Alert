@@ -43,35 +43,35 @@ export function Header() {
             </div>
           </a>
 
-          {/* Center Muted-Sage Segmented Pill Nav */}
-          <nav className="hidden md:flex items-center gap-1 bg-sage-200/65 border border-sage-300/70 p-1 rounded-xl text-xs font-medium text-pine-700">
+          {/* Center Open Minimal Nav */}
+          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-pine-700">
             <a
               href="#desk"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
+              className="hover:text-pine-950 transition-colors"
             >
               Spot Desk
             </a>
             <a
               href="#quotes"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
+              className="hover:text-pine-950 transition-colors"
             >
-              Benchmarks
-            </a>
-            <a
-              href="#calculator"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
-            >
-              Calculator
+              Exchange Board
             </a>
             <a
               href="#trajectory"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
+              className="hover:text-pine-950 transition-colors"
             >
               Trajectory
             </a>
             <a
+              href="#calculator"
+              className="hover:text-pine-950 transition-colors"
+            >
+              Valuation
+            </a>
+            <a
               href="#alerts"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
+              className="hover:text-pine-950 transition-colors"
             >
               Telegram
             </a>

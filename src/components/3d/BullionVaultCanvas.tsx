@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Rotate3d, Sparkles, Box } from 'lucide-react';
+import { Rotate3d, Sparkles } from 'lucide-react';
 import { MetalType } from '@/types/bullion';
 
 interface BullionVaultCanvasProps {
@@ -12,22 +12,25 @@ interface BullionVaultCanvasProps {
 
 const SPECIMEN_INFO: Record<
   MetalType,
-  { label: string; title: string; spec: string }
+  { label: string; title: string; code: string; spec: string }
 > = {
   gold_24k: {
-    label: '24K Ingot',
-    title: '24K Fine Gold Bar',
-    spec: '999.9 Fineness • 10g Mint Standard',
+    label: '24K',
+    title: '24K Fine Gold',
+    code: 'XAU · 999.9',
+    spec: '10g Investment Ingot',
   },
   gold_22k: {
-    label: '22K Crown',
-    title: '22K Crown Gold Bar',
-    spec: '916.0 Hallmark • 10g Jewellery Standard',
+    label: '22K',
+    title: '22K Crown Gold',
+    code: 'XAU · 916.0',
+    spec: '10g Hallmark Standard',
   },
   silver: {
-    label: 'Silver 1kg',
-    title: 'Fine Silver Kilo Bar',
-    spec: '999.0 Purity • 1000g Cast Ingot',
+    label: 'Silver',
+    title: 'Fine Silver 999',
+    code: 'XAG · 999.0',
+    spec: '1000g Cast Kilo Bar',
   },
 };
 
@@ -49,14 +52,14 @@ export function BullionVaultCanvas({
     if (!currentMount) return;
 
     const width = currentMount.clientWidth || 360;
-    const height = currentMount.clientHeight || 320;
+    const height = currentMount.clientHeight || 380;
 
     // 1. Scene, Camera, Renderer
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x12241e, 0.045);
+    scene.fog = new THREE.FogExp2(0x11231d, 0.04);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    camera.position.set(0, 0.35, 4.2);
+    camera.position.set(0, 0.35, 4.35);
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({
@@ -67,7 +70,7 @@ export function BullionVaultCanvas({
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.24;
 
     currentMount.appendChild(renderer.domElement);
 
@@ -237,15 +240,15 @@ export function BullionVaultCanvas({
     const particles = new THREE.Points(particleGeometry, particleMaterial);
     scene.add(particles);
 
-    // 6. Serene Museum Lighting (Warm Champagne + Soft Jade Rim)
-    const ambientLight = new THREE.AmbientLight(0xeef5f0, 1.4);
+    // 6. Serene Vault Lighting
+    const ambientLight = new THREE.AmbientLight(0xeef5f0, 1.45);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff9ea, 3.4);
+    const keyLight = new THREE.DirectionalLight(0xfff9ea, 3.5);
     keyLight.position.set(3, 4, 3);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x8bc7ac, 2.2, 10);
+    const rimLight = new THREE.PointLight(0x8bc7ac, 2.3, 10);
     rimLight.position.set(-4, 2, -2);
     scene.add(rimLight);
 
@@ -362,70 +365,75 @@ export function BullionVaultCanvas({
   const info = SPECIMEN_INFO[selectedMetal];
 
   return (
-    <div className="sage-card rounded-3xl p-4 sm:p-5 h-full flex flex-col justify-between relative overflow-hidden">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-jade-50 border border-sage-300 text-jade-700 flex items-center justify-center">
-            <Box className="w-4 h-4" />
+    <div className="relative flex flex-col items-center">
+      {/* Sculptural Swiss Vault Arch Pedestal (Zero Boxy Outer Card!) */}
+      <div className="relative w-full max-w-[440px] rounded-t-[200px] rounded-b-[28px] bg-gradient-to-b from-[#173028] via-[#11231D] to-[#0B1713] border border-sage-400/35 shadow-[0_32px_70px_-24px_rgba(12,26,21,0.55)] overflow-hidden">
+        {/* Soft Architectural Overhead Vault Beam */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-44 rounded-full bg-jade-400/20 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-14 left-1/2 -translate-x-1/2 w-56 h-20 rounded-full bg-gold-300/15 blur-2xl pointer-events-none" />
+
+        {/* Subtle Inner Hairline Arch Frame */}
+        <div className="absolute inset-3 rounded-t-[188px] rounded-b-[20px] border border-sage-200/10 pointer-events-none" />
+
+        {/* Top Specimen Hallmark Label inside the Arch Crown */}
+        <div className="relative z-10 pt-8 pb-1 text-center pointer-events-none">
+          <div className="text-[10px] font-mono uppercase tracking-[0.26em] text-gold-200/90">
+            {info.code}
           </div>
-          <div>
-            <div className="font-display text-sm font-bold text-pine-950 leading-tight">
-              {info.title}
+          <div className="font-display text-sm font-semibold text-sage-100 mt-0.5">
+            {info.title}
+          </div>
+        </div>
+
+        {/* Dedicated 3D WebGL Canvas Stage */}
+        <div className="w-full h-72 sm:h-80 cursor-grab active:cursor-grabbing relative flex items-center justify-center">
+          {/* Dedicated empty mount div with ZERO React children */}
+          <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
+
+          {!isLoaded && (
+            <div className="flex flex-col items-center gap-2 text-sage-200 text-xs pointer-events-none z-10">
+              <Sparkles className="w-5 h-5 text-gold-300 animate-spin" />
+              <span>Preparing Specimen...</span>
             </div>
-            <div className="text-[11px] text-pine-600">{info.spec}</div>
-          </div>
+          )}
         </div>
 
-        <button
-          onClick={() => setIsRotating(!isRotating)}
-          title="Toggle 3D Auto-Rotation"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sage-200/70 hover:bg-jade-100 border border-sage-300 text-pine-800 text-[11px] font-mono font-medium transition-colors cursor-pointer"
-        >
-          <Rotate3d className="w-3.5 h-3.5" />
-          <span>{isRotating ? '360°' : 'Paused'}</span>
-        </button>
-      </div>
-
-      {/* Deep Evergreen Pine Velvet 3D Stage */}
-      <div className="w-full h-72 sm:h-[310px] rounded-2xl bg-gradient-to-br from-[#132922] via-[#10221c] to-[#0c1a15] border border-pine-800/60 cursor-grab active:cursor-grabbing relative flex items-center justify-center overflow-hidden shadow-inner">
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-jade-400/15 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 right-6 w-44 h-28 rounded-full bg-gold-300/12 blur-2xl pointer-events-none" />
-
-        {/* Dedicated WebGL mount div with ZERO React children */}
-        <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
-
-        {!isLoaded && (
-          <div className="flex flex-col items-center gap-2 text-sage-200 text-xs pointer-events-none z-10">
-            <Sparkles className="w-5 h-5 text-gold-300 animate-spin" />
-            <span>Rendering 3D Specimen...</span>
+        {/* Minimalist Integrated Plinth Control Bar */}
+        <div className="relative z-10 px-6 pb-5 pt-3 border-t border-sage-200/10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 text-xs font-mono">
+            {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
+              const isActive = selectedMetal === metal;
+              return (
+                <button
+                  key={metal}
+                  onClick={() => handleSelectMetal(metal)}
+                  className={`pb-1 transition-all cursor-pointer border-b-2 ${
+                    isActive
+                      ? 'text-gold-200 border-gold-300 font-semibold'
+                      : 'text-sage-400 border-transparent hover:text-sage-100'
+                  }`}
+                >
+                  {SPECIMEN_INFO[metal].label}
+                </button>
+              );
+            })}
           </div>
-        )}
 
-        <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-pine-950/75 backdrop-blur-md border border-sage-300/15 text-[10px] font-mono text-sage-200 pointer-events-none">
-          Drag to rotate specimen
+          <button
+            onClick={() => setIsRotating(!isRotating)}
+            title="Toggle 3D Auto-Rotation"
+            className="inline-flex items-center gap-1.5 text-[11px] font-mono text-sage-300 hover:text-gold-200 transition-colors cursor-pointer"
+          >
+            <Rotate3d className="w-3.5 h-3.5" />
+            <span>{isRotating ? '360°' : 'Paused'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Bottom Evergreen Segmented Switcher */}
-      <div className="grid grid-cols-3 gap-1.5 bg-sage-200/70 p-1 rounded-xl border border-sage-300/80 mt-3.5">
-        {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
-          const isActive = selectedMetal === metal;
-          return (
-            <button
-              key={metal}
-              onClick={() => handleSelectMetal(metal)}
-              className={`py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-pine-900 text-sage-50 shadow-sm'
-                  : 'text-pine-700 hover:text-pine-950 hover:bg-sage-100/80'
-              }`}
-            >
-              {SPECIMEN_INFO[metal].label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Whisper Caption under the Arch */}
+      <p className="text-[11px] font-mono text-pine-600 mt-3 tracking-wide">
+        Drag specimen to inspect hallmark • {info.spec}
+      </p>
     </div>
   );
 }
