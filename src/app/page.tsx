@@ -102,64 +102,63 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-10">
-      {/* 1. Continuous Velvet Plum Ticker Tape */}
+      {/* 1. Continuous Evergreen Pine Ticker Tape */}
       <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8">
         <MarketTickerTape overview={overview} />
       </div>
 
-      {/* 2. FinTech Command Title & Asymmetric Bento Hero */}
+      {/* 2. Calm FinTech Command Title & Asymmetric Bento Hero */}
       <section id="desk" className="space-y-6 scroll-mt-24">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blush-500/15 border border-blush-400/30 text-blush-200 text-[11px] font-mono font-semibold">
-              <Radio className="w-3.5 h-3.5 text-blush-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sage-50/90 border border-sage-300 text-jade-700 text-[11px] font-mono font-semibold shadow-xs">
+              <Radio className="w-3.5 h-3.5 text-jade-600" />
               <span>LIVE FOREX • XAU/INR &amp; XAG/INR</span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-white leading-[1.1]">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-pine-950 leading-[1.1]">
               Indian Bullion{' '}
-              <span className="rose-gradient-text">Spot Command Desk</span>
+              <span className="jade-gradient-text">Spot Command Desk</span>
             </h1>
           </div>
 
-          <p className="text-sm text-plum-300 max-w-md md:text-right leading-relaxed">
+          <p className="text-sm text-pine-600 max-w-md md:text-right leading-relaxed">
             Real-time 24K &amp; 22K Gold (10g) and Fine Silver (1kg) spot rates in INR, paired with 3D WebGL inspection and exact 07:00 AM IST Telegram broadcasts.
           </p>
         </div>
 
         {/* 12-Column Asymmetric Bento Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left 7 Columns: Flagship Rose-Plum Spotlight + 2 Secondary Live Tiles */}
+          {/* Left 7 Columns: Deep Evergreen Pine Spotlight + 2 Muted Sage Tiles */}
           <div className="lg:col-span-7 flex flex-col gap-5">
-            <div className="rose-spotlight rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex-1 flex flex-col justify-between">
-              {/* Flowing Rose-Pink & Warm Gold Ambient Glows */}
-              <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-blush-500/25 blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-fuchsia-500/15 blur-3xl pointer-events-none" />
+            <div className="pine-panel rounded-3xl p-6 sm:p-7 text-sage-50 relative overflow-hidden flex-1 flex flex-col justify-between">
+              <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-jade-400/15 blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-gold-300/10 blur-3xl pointer-events-none" />
 
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-blush-300 mb-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sage-300 mb-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-gold-300" />
                     <span>
                       Active Spot Benchmark •{' '}
                       {spotlightRate.unit === '10g' ? 'Per 10 Grams' : 'Per 1 Kilogram'}
                     </span>
                   </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-sage-50 tracking-tight">
                     {spotlightRate.metalName}
                   </h2>
-                  <p className="text-xs text-plum-300 mt-0.5">{spotlightRate.purity}</p>
+                  <p className="text-xs text-sage-300/80 mt-0.5">{spotlightRate.purity}</p>
                 </div>
 
                 {/* Quick Metal Pills */}
-                <div className="inline-flex rounded-xl bg-plum-950/60 backdrop-blur-md p-1 border border-blush-300/20 text-xs font-semibold">
+                <div className="inline-flex rounded-xl bg-sage-50/10 backdrop-blur-md p-1 border border-sage-200/15 text-xs font-semibold">
                   {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((m) => (
                     <button
                       key={m}
                       onClick={() => setActiveMetal(m)}
                       className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                         activeMetal === m
-                          ? 'bg-gradient-to-r from-blush-500 to-fuchsia-500 text-white shadow-sm'
-                          : 'text-plum-300 hover:text-white'
+                          ? 'bg-jade-500 text-sage-50 shadow-sm'
+                          : 'text-sage-200 hover:text-white'
                       }`}
                     >
                       {m === 'gold_24k' ? '24K' : m === 'gold_22k' ? '22K' : 'Silver'}
@@ -173,12 +172,12 @@ export default function DashboardPage() {
                 <div className="flex flex-wrap items-baseline gap-3">
                   <span
                     className={`text-4xl sm:text-5xl font-bold font-mono tracking-tight tabular-numbers ${
-                      activeMetal === 'silver' ? 'text-white' : 'rosegold-shimmer-text'
+                      activeMetal === 'silver' ? 'text-sage-50' : 'satin-gold-text'
                     }`}
                   >
                     {spotlightRate.price ? formatINR(spotlightRate.price) : 'Syncing...'}
                   </span>
-                  <span className="text-xs font-mono font-semibold text-blush-200/80 uppercase">
+                  <span className="text-xs font-mono font-semibold text-sage-300 uppercase">
                     INR / {spotlightRate.unit}
                   </span>
                 </div>
@@ -188,8 +187,8 @@ export default function DashboardPage() {
                     <span
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-semibold ${
                         isSpotlightPositive
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
-                          : 'bg-blush-500/20 text-blush-200 border border-blush-400/35'
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+                          : 'bg-rose-500/20 text-rose-200 border border-rose-400/30'
                       }`}
                     >
                       {isSpotlightPositive ? (
@@ -202,9 +201,9 @@ export default function DashboardPage() {
                     </span>
                   )}
 
-                  <span className="text-xs font-mono text-plum-300">
+                  <span className="text-xs font-mono text-sage-300/85">
                     Prior Close:{' '}
-                    <strong className="text-white">
+                    <strong className="text-sage-50">
                       {spotlightRate.previousClose
                         ? formatINR(spotlightRate.previousClose)
                         : '—'}
@@ -214,11 +213,11 @@ export default function DashboardPage() {
               </div>
 
               {/* Bottom Telemetry Row */}
-              <div className="relative z-10 pt-4 border-t border-blush-200/15 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-plum-300">
+              <div className="relative z-10 pt-4 border-t border-sage-200/15 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-sage-300/85">
                 <span className="flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-blush-400" />
+                  <Scale className="w-3.5 h-3.5 text-gold-300" />
                   <span>
-                    Gold/Silver Ratio: <strong className="text-white">{goldSilverRatio}x</strong>
+                    Gold/Silver Ratio: <strong className="text-sage-50">{goldSilverRatio}x</strong>
                   </span>
                 </span>
                 <span>
@@ -230,7 +229,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Bottom Row: 2 Interactive Secondary Metal Bento Tiles */}
+            {/* Bottom Row: 2 Interactive Secondary Metal Sage Tiles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {secondaryMetals.map((metalKey) => {
                 const rate = overview.rates[metalKey];
@@ -239,25 +238,25 @@ export default function DashboardPage() {
                   <button
                     key={metalKey}
                     onClick={() => setActiveMetal(metalKey)}
-                    className="velvet-card rounded-2xl p-4 sm:p-5 text-left group cursor-pointer flex flex-col justify-between"
+                    className="sage-card rounded-2xl p-4 sm:p-5 text-left group cursor-pointer flex flex-col justify-between"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-semibold text-plum-300 group-hover:text-blush-200 transition-colors">
+                      <span className="text-xs font-semibold text-pine-700 group-hover:text-jade-700 transition-colors">
                         {rate.metalName} ({rate.unit})
                       </span>
-                      <ArrowUpRight className="w-4 h-4 text-plum-400 group-hover:text-blush-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      <ArrowUpRight className="w-4 h-4 text-pine-500 group-hover:text-jade-600 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
 
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-2xl font-bold font-mono text-white tabular-numbers">
+                      <span className="text-2xl font-bold font-mono text-pine-950 tabular-numbers">
                         {rate.price ? formatINR(rate.price) : '—'}
                       </span>
                       {rate.price !== null && (
                         <span
                           className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md ${
                             isUp
-                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25'
-                              : 'bg-blush-500/20 text-blush-200 border border-blush-400/30'
+                              ? 'bg-jade-50 text-jade-700 border border-jade-100'
+                              : 'bg-rose-100/70 text-rose-800 border border-rose-200/80'
                           }`}
                         >
                           {formatPercentage(rate.changePercentage)}
@@ -294,14 +293,14 @@ export default function DashboardPage() {
       <section id="quotes" className="space-y-5 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <div className="text-[11px] font-mono font-semibold uppercase tracking-widest text-blush-400 mb-1">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-widest text-jade-600 mb-1">
               Full Market Breakdown
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight">
               Live Benchmark Quotes
             </h2>
           </div>
-          <p className="text-xs text-plum-400">
+          <p className="text-xs text-pine-600">
             Standardized wholesale spot prices converted to INR via live Forex rates.
           </p>
         </div>

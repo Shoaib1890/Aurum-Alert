@@ -44,34 +44,34 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
   const estimatedValue = Math.round(grams * perGramPrice);
 
   return (
-    <div className="velvet-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-blush-200/10">
+    <div className="sage-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-sage-300/75">
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-blush-500/15 border border-blush-400/30 flex items-center justify-center text-blush-300 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-jade-50 border border-sage-300 flex items-center justify-center text-jade-700 shrink-0">
             <Calculator className="w-5 h-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <h3 className="font-display text-xl sm:text-2xl font-bold text-pine-950 tracking-tight">
                 Portfolio Valuation Calculator
               </h3>
-              <span className="text-[10px] font-mono font-semibold text-blush-200 bg-blush-500/15 px-2.5 py-0.5 rounded-md border border-blush-400/25 uppercase">
+              <span className="text-[10px] font-mono font-semibold text-jade-700 bg-jade-50 px-2.5 py-0.5 rounded-md border border-sage-300 uppercase">
                 Live Formula
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-plum-300 mt-0.5">
+            <p className="text-xs sm:text-sm text-pine-600 mt-0.5">
               Compute instant bullion spot valuation across grams, tolas, troy ounces, or kilograms.
             </p>
           </div>
         </div>
 
-        <div className="inline-flex rounded-xl bg-plum-950/75 p-1 border border-blush-300/15 text-xs font-semibold self-start md:self-auto">
+        <div className="inline-flex rounded-xl bg-sage-200/75 p-1 border border-sage-300/80 text-xs font-semibold self-start md:self-auto">
           <button
             onClick={() => setSelectedMetal('gold_24k')}
             className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
               selectedMetal === 'gold_24k'
-                ? 'bg-gradient-to-r from-blush-500 to-fuchsia-500 text-white shadow-sm'
-                : 'text-plum-300 hover:text-white'
+                ? 'bg-pine-900 text-sage-50 shadow-sm'
+                : 'text-pine-700 hover:text-pine-950'
             }`}
           >
             24K Gold
@@ -80,8 +80,8 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
             onClick={() => setSelectedMetal('gold_22k')}
             className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
               selectedMetal === 'gold_22k'
-                ? 'bg-gradient-to-r from-blush-500 to-fuchsia-500 text-white shadow-sm'
-                : 'text-plum-300 hover:text-white'
+                ? 'bg-pine-900 text-sage-50 shadow-sm'
+                : 'text-pine-700 hover:text-pine-950'
             }`}
           >
             22K Gold
@@ -90,8 +90,8 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
             onClick={() => setSelectedMetal('silver')}
             className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
               selectedMetal === 'silver'
-                ? 'bg-gradient-to-r from-blush-500 to-fuchsia-500 text-white shadow-sm'
-                : 'text-plum-300 hover:text-white'
+                ? 'bg-pine-900 text-sage-50 shadow-sm'
+                : 'text-pine-700 hover:text-pine-950'
             }`}
           >
             Silver 999
@@ -102,7 +102,7 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-6">
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-plum-300 mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-pine-600 mb-2">
               Quantity / Weight
             </label>
             <input
@@ -111,52 +111,52 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
               step="any"
               value={quantity}
               onChange={(e) => setQuantity(Math.max(0, parseFloat(e.target.value) || 0))}
-              className="w-full bg-plum-950/80 border border-blush-300/20 rounded-xl px-4 py-3.5 text-white font-mono text-base font-semibold focus:outline-none focus:border-blush-400 transition-colors"
+              className="w-full bg-sage-100/90 border border-sage-300 rounded-xl px-4 py-3.5 text-pine-950 font-mono text-base font-semibold focus:outline-none focus:border-jade-600 focus:bg-sage-50 transition-colors"
               placeholder="10"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-plum-300 mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-pine-600 mb-2">
               Measurement Unit
             </label>
             <select
               value={unit}
               onChange={(e) => setUnit(e.target.value as 'grams' | 'tola' | 'troy_oz' | 'kilo')}
-              className="w-full bg-plum-950/80 border border-blush-300/20 rounded-xl px-4 py-3.5 text-white font-sans text-sm font-medium focus:outline-none focus:border-blush-400 transition-colors cursor-pointer"
+              className="w-full bg-sage-100/90 border border-sage-300 rounded-xl px-4 py-3.5 text-pine-950 font-sans text-sm font-medium focus:outline-none focus:border-jade-600 focus:bg-sage-50 transition-colors cursor-pointer"
             >
-              <option value="grams" className="bg-plum-950">Grams (g)</option>
-              <option value="tola" className="bg-plum-950">Tola (11.66g — India Standard)</option>
-              <option value="troy_oz" className="bg-plum-950">Troy Ounces (31.10g)</option>
-              <option value="kilo" className="bg-plum-950">Kilograms (kg)</option>
+              <option value="grams">Grams (g)</option>
+              <option value="tola">Tola (11.66g — India Standard)</option>
+              <option value="troy_oz">Troy Ounces (31.10g)</option>
+              <option value="kilo">Kilograms (kg)</option>
             </select>
           </div>
         </div>
 
-        {/* Rose-Plum Valuation Result Card */}
-        <div className="lg:col-span-5 rose-spotlight text-white p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-blush-500/25 blur-2xl pointer-events-none" />
+        {/* Evergreen Pine Valuation Panel */}
+        <div className="lg:col-span-5 pine-panel text-sage-50 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden">
+          <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-jade-400/15 blur-2xl pointer-events-none" />
 
-          <div className="relative z-10 flex items-center justify-between text-xs text-plum-300 font-mono mb-2">
+          <div className="relative z-10 flex items-center justify-between text-xs text-sage-300 font-mono mb-2">
             <span>Estimated Spot Worth</span>
-            <span className="text-blush-300">≈ {grams.toFixed(2)} g</span>
+            <span className="text-gold-200">≈ {grams.toFixed(2)} g</span>
           </div>
 
           <div className="relative z-10 my-2">
-            <div className="text-3xl sm:text-4xl font-bold rosegold-shimmer-text font-mono tabular-numbers tracking-tight">
+            <div className="text-3xl sm:text-4xl font-bold satin-gold-text font-mono tabular-numbers tracking-tight">
               {formatINR(estimatedValue)}
             </div>
-            <div className="text-[11px] text-plum-300 font-mono mt-1.5">
+            <div className="text-[11px] text-sage-300/85 font-mono mt-1.5">
               Spot Base: ₹{Math.round(perGramPrice).toLocaleString('en-IN')}/gram (Ex-GST)
             </div>
           </div>
 
-          <div className="relative z-10 pt-3.5 mt-3 border-t border-blush-200/15 text-[11px] text-plum-300 flex items-center justify-between">
+          <div className="relative z-10 pt-3.5 mt-3 border-t border-sage-200/15 text-[11px] text-sage-300/80 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5 text-blush-400" />
+              <Scale className="w-3.5 h-3.5 text-gold-300" />
               <span>Real-time Computation</span>
             </span>
-            <span className="text-blush-300 font-mono">Instant</span>
+            <span className="text-jade-400 font-mono">Instant</span>
           </div>
         </div>
       </div>

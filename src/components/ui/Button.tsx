@@ -18,13 +18,13 @@ export function Button({
 }: ButtonProps) {
   const variantStyles = {
     primary:
-      'bg-gradient-to-r from-blush-500 via-pink-500 to-fuchsia-500 text-white hover:brightness-110 active:brightness-95 disabled:opacity-45 shadow-md shadow-blush-600/25',
+      'bg-pine-900 text-sage-50 hover:bg-pine-800 active:bg-pine-950 disabled:bg-sage-200 disabled:text-sage-500 shadow-sm',
     secondary:
-      'bg-plum-800 text-plum-100 border border-blush-300/25 hover:bg-plum-700 hover:border-blush-400/40 disabled:opacity-45',
+      'bg-jade-600 text-sage-50 hover:bg-jade-700 active:bg-jade-700 disabled:bg-sage-200 disabled:text-sage-500 shadow-sm',
     outline:
-      'border border-blush-300/25 text-plum-100 bg-plum-900/60 hover:bg-plum-800/80 hover:border-blush-400/45 disabled:opacity-45',
+      'border border-sage-300 text-pine-900 bg-sage-50/80 hover:bg-sage-50 hover:border-jade-500 disabled:bg-sage-100 disabled:text-sage-400',
     ghost:
-      'text-plum-300 hover:bg-plum-800/60 hover:text-white disabled:opacity-45',
+      'text-pine-600 hover:bg-sage-200/70 hover:text-pine-950 disabled:text-sage-400',
   };
 
   const sizeStyles = {
@@ -36,7 +36,7 @@ export function Button({
   return (
     <button
       className={twMerge(
-        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blush-400/50 focus:ring-offset-1 focus:ring-offset-plum-950',
+        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-jade-500/40 focus:ring-offset-1',
         variantStyles[variant],
         sizeStyles[size],
         className

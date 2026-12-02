@@ -13,19 +13,19 @@ export function PriceOverview({ rates }: PriceOverviewProps) {
       <PriceCard
         rate={rates.gold_24k}
         accentColor="gold"
-        icon={<Coins className="w-5 h-5 text-gold-300" />}
+        icon={<Coins className="w-5 h-5 text-gold-600" />}
       />
 
       <PriceCard
         rate={rates.gold_22k}
         accentColor="crown"
-        icon={<CircleDot className="w-5 h-5 text-blush-300" />}
+        icon={<CircleDot className="w-5 h-5 text-gold-600" />}
       />
 
       <PriceCard
         rate={rates.silver}
         accentColor="silver"
-        icon={<Shield className="w-5 h-5 text-plum-200" />}
+        icon={<Shield className="w-5 h-5 text-pine-800" />}
       />
     </div>
   );

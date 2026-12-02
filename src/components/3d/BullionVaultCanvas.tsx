@@ -53,7 +53,7 @@ export function BullionVaultCanvas({
 
     // 1. Scene, Camera, Renderer
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x160c21, 0.045);
+    scene.fog = new THREE.FogExp2(0x12241e, 0.045);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
     camera.position.set(0, 0.35, 4.2);
@@ -67,7 +67,7 @@ export function BullionVaultCanvas({
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.22;
 
     currentMount.appendChild(renderer.domElement);
 
@@ -80,9 +80,9 @@ export function BullionVaultCanvas({
 
       const grad = ctx.createLinearGradient(0, 0, 1024, 512);
       if (metal === 'silver') {
-        grad.addColorStop(0, '#F1F5F9');
-        grad.addColorStop(0.5, '#CBD5E1');
-        grad.addColorStop(1, '#94A3B8');
+        grad.addColorStop(0, '#E8EEF2');
+        grad.addColorStop(0.5, '#CBD5DC');
+        grad.addColorStop(1, '#94A3AE');
       } else if (metal === 'gold_22k') {
         grad.addColorStop(0, '#F59E0B');
         grad.addColorStop(0.5, '#D97706');
@@ -178,11 +178,11 @@ export function BullionVaultCanvas({
     const getMaterialConfig = (metal: MetalType) => {
       if (metal === 'silver') {
         return {
-          color: 0xe6e8f0,
+          color: 0xdce5e8,
           metalness: 0.96,
           roughness: 0.16,
-          clearcoat: 0.45,
-          clearcoatRoughness: 0.14,
+          clearcoat: 0.42,
+          clearcoatRoughness: 0.15,
         };
       }
       if (metal === 'gold_22k') {
@@ -190,15 +190,15 @@ export function BullionVaultCanvas({
           color: 0xeba832,
           metalness: 0.94,
           roughness: 0.19,
-          clearcoat: 0.38,
-          clearcoatRoughness: 0.18,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.2,
         };
       }
       return {
         color: 0xf6c535,
         metalness: 0.97,
         roughness: 0.15,
-        clearcoat: 0.48,
+        clearcoat: 0.45,
         clearcoatRoughness: 0.12,
       };
     };
@@ -207,7 +207,7 @@ export function BullionVaultCanvas({
     const material = new THREE.MeshPhysicalMaterial({
       ...matConfig,
       map: texture,
-      reflectivity: 0.92,
+      reflectivity: 0.9,
     });
 
     const ingotMesh = new THREE.Mesh(geometry, material);
@@ -216,8 +216,8 @@ export function BullionVaultCanvas({
     ingotMesh.position.set(0, 0, 0);
     scene.add(ingotMesh);
 
-    // 5. Floating Rose-Quartz & Champagne Dust Particles
-    const particleCount = 52;
+    // 5. Subtle Botanical Dust Particles
+    const particleCount = 44;
     const particleGeometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
 
@@ -229,29 +229,27 @@ export function BullionVaultCanvas({
     particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
     const particleMaterial = new THREE.PointsMaterial({
-      color: selectedMetal === 'silver' ? 0xfbcfe8 : 0xfde68a,
-      size: 0.036,
+      color: selectedMetal === 'silver' ? 0xcfe3d8 : 0xe9cf8e,
+      size: 0.032,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.48,
     });
     const particles = new THREE.Points(particleGeometry, particleMaterial);
     scene.add(particles);
 
-    // 6. Luxury Rose-Gold Studio Lighting
-    const ambientLight = new THREE.AmbientLight(0xfce7f3, 1.35);
+    // 6. Serene Museum Lighting (Warm Champagne + Soft Jade Rim)
+    const ambientLight = new THREE.AmbientLight(0xeef5f0, 1.4);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e6, 3.4);
+    const keyLight = new THREE.DirectionalLight(0xfff9ea, 3.4);
     keyLight.position.set(3, 4, 3);
     scene.add(keyLight);
 
-    // Signature Rose-Pink Rim Light
-    const rimLight = new THREE.PointLight(0xf472b6, 3.0, 10);
+    const rimLight = new THREE.PointLight(0x8bc7ac, 2.2, 10);
     rimLight.position.set(-4, 2, -2);
     scene.add(rimLight);
 
-    // Warm Champagne Bounce Light
-    const bounceLight = new THREE.PointLight(0xfbbf24, 1.7, 8);
+    const bounceLight = new THREE.PointLight(0xd9b15f, 1.6, 8);
     bounceLight.position.set(0, -3, 2);
     scene.add(bounceLight);
 
@@ -319,7 +317,7 @@ export function BullionVaultCanvas({
         ingotMesh.position.y = Math.sin(elapsedTime * 1.2) * 0.04;
       }
 
-      particles.rotation.y = elapsedTime * 0.025;
+      particles.rotation.y = elapsedTime * 0.022;
       renderer.render(scene, camera);
     };
 
@@ -364,53 +362,53 @@ export function BullionVaultCanvas({
   const info = SPECIMEN_INFO[selectedMetal];
 
   return (
-    <div className="velvet-card rounded-3xl p-4 sm:p-5 h-full flex flex-col justify-between relative overflow-hidden">
+    <div className="sage-card rounded-3xl p-4 sm:p-5 h-full flex flex-col justify-between relative overflow-hidden">
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-blush-500/15 border border-blush-400/30 text-blush-300 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-jade-50 border border-sage-300 text-jade-700 flex items-center justify-center">
             <Box className="w-4 h-4" />
           </div>
           <div>
-            <div className="font-display text-sm font-bold text-white leading-tight">
+            <div className="font-display text-sm font-bold text-pine-950 leading-tight">
               {info.title}
             </div>
-            <div className="text-[11px] text-plum-400">{info.spec}</div>
+            <div className="text-[11px] text-pine-600">{info.spec}</div>
           </div>
         </div>
 
         <button
           onClick={() => setIsRotating(!isRotating)}
           title="Toggle 3D Auto-Rotation"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-plum-900/90 hover:bg-blush-500/20 border border-blush-300/20 text-blush-200 text-[11px] font-mono font-medium transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sage-200/70 hover:bg-jade-100 border border-sage-300 text-pine-800 text-[11px] font-mono font-medium transition-colors cursor-pointer"
         >
           <Rotate3d className="w-3.5 h-3.5" />
           <span>{isRotating ? '360°' : 'Paused'}</span>
         </button>
       </div>
 
-      {/* Velvet Aubergine & Rose-Quartz WebGL Stage */}
-      <div className="w-full h-72 sm:h-[310px] rounded-2xl bg-gradient-to-br from-[#231033] via-[#170c24] to-[#11081a] border border-blush-300/15 cursor-grab active:cursor-grabbing relative flex items-center justify-center overflow-hidden shadow-inner">
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-blush-500/25 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 right-6 w-44 h-28 rounded-full bg-gold-400/15 blur-2xl pointer-events-none" />
+      {/* Deep Evergreen Pine Velvet 3D Stage */}
+      <div className="w-full h-72 sm:h-[310px] rounded-2xl bg-gradient-to-br from-[#132922] via-[#10221c] to-[#0c1a15] border border-pine-800/60 cursor-grab active:cursor-grabbing relative flex items-center justify-center overflow-hidden shadow-inner">
+        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-jade-400/15 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 right-6 w-44 h-28 rounded-full bg-gold-300/12 blur-2xl pointer-events-none" />
 
         {/* Dedicated WebGL mount div with ZERO React children */}
         <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
 
         {!isLoaded && (
-          <div className="flex flex-col items-center gap-2 text-plum-200 text-xs pointer-events-none z-10">
-            <Sparkles className="w-5 h-5 text-blush-400 animate-spin" />
+          <div className="flex flex-col items-center gap-2 text-sage-200 text-xs pointer-events-none z-10">
+            <Sparkles className="w-5 h-5 text-gold-300 animate-spin" />
             <span>Rendering 3D Specimen...</span>
           </div>
         )}
 
-        <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-plum-950/75 backdrop-blur-md border border-blush-300/15 text-[10px] font-mono text-blush-200 pointer-events-none">
+        <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-pine-950/75 backdrop-blur-md border border-sage-300/15 text-[10px] font-mono text-sage-200 pointer-events-none">
           Drag to rotate specimen
         </div>
       </div>
 
-      {/* Bottom Rose-Pink Segmented Switcher */}
-      <div className="grid grid-cols-3 gap-1.5 bg-plum-950/75 p-1 rounded-xl border border-blush-300/15 mt-3.5">
+      {/* Bottom Evergreen Segmented Switcher */}
+      <div className="grid grid-cols-3 gap-1.5 bg-sage-200/70 p-1 rounded-xl border border-sage-300/80 mt-3.5">
         {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
           const isActive = selectedMetal === metal;
           return (
@@ -419,8 +417,8 @@ export function BullionVaultCanvas({
               onClick={() => handleSelectMetal(metal)}
               className={`py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-blush-500 to-fuchsia-500 text-white shadow-sm shadow-blush-600/30'
-                  : 'text-plum-300 hover:text-white hover:bg-plum-800/60'
+                  ? 'bg-pine-900 text-sage-50 shadow-sm'
+                  : 'text-pine-700 hover:text-pine-950 hover:bg-sage-100/80'
               }`}
             >
               {SPECIMEN_INFO[metal].label}

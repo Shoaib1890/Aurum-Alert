@@ -16,48 +16,53 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        plum: {
-          950: "#100916",
-          900: "#180E22",
-          850: "#21142E",
-          800: "#2C1B3D",
-          700: "#3E2854",
-          600: "#5D4275",
-          400: "#A893BD",
-          300: "#C9B8DA",
-          200: "#E4D7F0",
-          100: "#F6EFFB",
+        sage: {
+          50: "#EEF3F0",
+          100: "#E3ECE6",
+          200: "#D2E0D8",
+          300: "#B8CDC1",
+          400: "#93B0A1",
+          500: "#6C8D7C",
+          600: "#4F6E5F",
+          700: "#3A5448",
         },
-        blush: {
-          50: "#FFF1F7",
-          100: "#FFE4F0",
-          200: "#FEC8E0",
-          300: "#FA9BC6",
-          400: "#F472B6",
-          500: "#E84D95",
-          600: "#D12E7A",
-          700: "#A81D5E",
+        pine: {
+          950: "#0F1E19",
+          900: "#142822",
+          850: "#1A332B",
+          800: "#224036",
+          700: "#2F5347",
+          600: "#476A5E",
+          500: "#5F8074",
+          400: "#829E94",
+        },
+        jade: {
+          50: "#E8F4EE",
+          100: "#D2E9DD",
+          400: "#4FA684",
+          500: "#2E7D5E",
+          600: "#216349",
+          700: "#184C38",
         },
         gold: {
-          50: "#FFFBEB",
-          100: "#FEF3C7",
-          200: "#FDE68A",
-          300: "#FCD34D",
-          400: "#FBBF24",
-          500: "#E0A430",
-          600: "#B87E18",
+          100: "#F6ECD4",
+          200: "#EAD6A8",
+          300: "#D9B972",
+          400: "#C79F4B",
+          500: "#A67E31",
+          600: "#866322",
         },
       },
       boxShadow: {
-        velvet:
-          "0 24px 56px -22px rgba(8, 3, 14, 0.72), inset 0 1px 0 rgba(254, 200, 224, 0.12)",
-        "velvet-hover":
-          "0 28px 64px -20px rgba(232, 77, 149, 0.22), inset 0 1px 0 rgba(254, 200, 224, 0.22)",
-        "rose-glow":
-          "0 24px 60px -18px rgba(232, 77, 149, 0.30), inset 0 1px 0 rgba(255, 228, 240, 0.18)",
+        calm:
+          "0 16px 38px -22px rgba(15, 30, 25, 0.14), 0 2px 8px -2px rgba(15, 30, 25, 0.05)",
+        "calm-hover":
+          "0 22px 48px -20px rgba(15, 30, 25, 0.19), 0 4px 12px -4px rgba(33, 99, 73, 0.08)",
+        "pine-card":
+          "0 22px 52px -18px rgba(15, 30, 25, 0.42), inset 0 1px 0 rgba(210, 233, 221, 0.10)",
       },
       animation: {
-        ticker: "ticker 40s linear infinite",
+        ticker: "ticker 42s linear infinite",
         "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       },
       keyframes: {

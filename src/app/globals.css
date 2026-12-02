@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #120a1a;
-  --foreground: #f8effb;
+  --background: #dfe9e3;
+  --foreground: #10201b;
 }
 
 html {
@@ -13,13 +13,12 @@ html {
 
 body {
   color: var(--foreground);
-  background-color: #120a1a;
+  background-color: #dfe9e3;
   background-image:
-    radial-gradient(ellipse 68% 48% at 10% 0%, rgba(232, 77, 149, 0.26), transparent 65%),
-    radial-gradient(ellipse 60% 48% at 92% 4%, rgba(147, 74, 214, 0.25), transparent 65%),
-    radial-gradient(ellipse 62% 50% at 52% 46%, rgba(244, 114, 182, 0.14), transparent 70%),
-    radial-gradient(ellipse 56% 44% at 88% 95%, rgba(245, 158, 110, 0.16), transparent 68%),
-    radial-gradient(ellipse 52% 42% at 8% 92%, rgba(139, 92, 246, 0.18), transparent 68%);
+    radial-gradient(ellipse 68% 50% at 10% 0%, rgba(169, 200, 184, 0.58), transparent 68%),
+    radial-gradient(ellipse 58% 48% at 92% 6%, rgba(182, 206, 198, 0.50), transparent 66%),
+    radial-gradient(ellipse 64% 52% at 50% 48%, rgba(215, 224, 214, 0.55), transparent 72%),
+    radial-gradient(ellipse 58% 44% at 88% 95%, rgba(173, 198, 186, 0.48), transparent 68%);
   background-attachment: fixed;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
@@ -32,68 +31,61 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Luminous Frosted Plum-Quartz Bento Card */
-.velvet-card {
-  background: linear-gradient(
-    160deg,
-    rgba(39, 24, 54, 0.78) 0%,
-    rgba(25, 15, 36, 0.86) 100%
-  );
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(250, 155, 198, 0.16);
+/* Soft Muted Mist-Sage Card (Zero harsh white glare) */
+.sage-card {
+  background: rgba(238, 244, 240, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(164, 189, 176, 0.55);
   box-shadow:
-    0 24px 54px -22px rgba(7, 3, 12, 0.75),
-    inset 0 1px 0 rgba(255, 228, 240, 0.10);
+    0 16px 38px -22px rgba(15, 30, 25, 0.14),
+    0 2px 8px -2px rgba(15, 30, 25, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
-.velvet-card:hover {
-  border-color: rgba(244, 114, 182, 0.36);
+.sage-card:hover {
+  border-color: rgba(46, 125, 94, 0.42);
   box-shadow:
-    0 28px 62px -20px rgba(232, 77, 149, 0.18),
-    inset 0 1px 0 rgba(255, 228, 240, 0.18);
+    0 22px 48px -20px rgba(15, 30, 25, 0.18),
+    0 4px 12px -4px rgba(33, 99, 73, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
-/* Signature Rose-Plum Flagship Spotlight Panel */
-.rose-spotlight {
-  background: linear-gradient(
-    135deg,
-    rgba(64, 24, 62, 0.92) 0%,
-    rgba(40, 19, 58, 0.94) 52%,
-    rgba(26, 14, 42, 0.96) 100%
-  );
-  border: 1px solid rgba(244, 114, 182, 0.28);
+/* Deep Calming Evergreen Pine Spotlight Panel */
+.pine-panel {
+  background: linear-gradient(145deg, #11231d 0%, #173028 54%, #10201a 100%);
+  border: 1px solid rgba(184, 205, 193, 0.20);
   box-shadow:
-    0 28px 68px -20px rgba(232, 77, 149, 0.26),
-    inset 0 1px 0 rgba(255, 228, 240, 0.18);
+    0 24px 54px -18px rgba(15, 30, 25, 0.42),
+    inset 0 1px 0 rgba(227, 236, 230, 0.08);
 }
 
-/* Rose-Gold & Pink Champagne Text Gradients */
-.rose-gradient-text {
-  background: linear-gradient(135deg, #ffe4f0 0%, #fa9bc6 48%, #f472b6 100%);
+/* Calm Botanical Jade & Satin Gold Gradients */
+.jade-gradient-text {
+  background: linear-gradient(135deg, #184c38 0%, #266c51 55%, #3f8769 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.rosegold-shimmer-text {
-  background: linear-gradient(135deg, #fff5e6 0%, #fde0a6 42%, #f9a8d4 100%);
+.satin-gold-text {
+  background: linear-gradient(135deg, #fbf0d3 0%, #e5c47c 50%, #c69a47 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Velvet Scrollbar */
+/* Serene Sage Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #140b1d;
+  background: #d7e3dc;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3d2654;
+  background: #9fb8aa;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #e84d95;
+  background: #2e7d5e;
 }

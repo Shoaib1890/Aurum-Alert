@@ -56,26 +56,26 @@ export function MarketTickerTape({ overview }: MarketTickerTapeProps) {
   ];
 
   return (
-    <div className="w-full bg-plum-950/90 text-plum-100 border-b border-blush-300/15 overflow-hidden py-2 select-none text-xs backdrop-blur-md">
+    <div className="w-full bg-pine-950 text-sage-100 border-b border-pine-800 overflow-hidden py-2 select-none text-xs">
       <div className="flex w-[200%] animate-ticker">
         {[...items, ...items, ...items].map((item, idx) => (
           <div key={idx} className="flex items-center gap-2.5 px-6 shrink-0 font-mono">
-            <span className="text-plum-400 font-medium tracking-wider text-[10px]">
+            <span className="text-pine-400 font-medium tracking-wider text-[10px]">
               {item.label}
             </span>
-            <span className="text-blush-50 font-semibold tabular-numbers">
+            <span className="text-sage-50 font-semibold tabular-numbers">
               {item.price}
             </span>
             <span
               className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
                 item.isUp
-                  ? 'bg-emerald-400/15 text-emerald-300'
-                  : 'bg-blush-500/20 text-blush-300'
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-rose-500/15 text-rose-300'
               }`}
             >
               {item.change}
             </span>
-            <span className="text-plum-700 ml-3">•</span>
+            <span className="text-pine-700 ml-3">•</span>
           </div>
         ))}
       </div>

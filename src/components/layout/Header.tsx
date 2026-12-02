@@ -25,62 +25,62 @@ export function Header() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 bg-plum-950/75 backdrop-blur-2xl border-b border-blush-300/15">
+    <header className="sticky top-0 z-50 bg-sage-100/80 backdrop-blur-xl border-b border-sage-300/75">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between py-3.5">
           {/* Brand Identity */}
           <a href="#" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blush-500 via-fuchsia-600 to-plum-800 flex items-center justify-center shadow-md shadow-blush-500/25 ring-1 ring-blush-200/30">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-jade-600 via-pine-850 to-pine-950 flex items-center justify-center shadow-sm ring-1 ring-jade-400/20">
               <Coins className="w-4.5 h-4.5 text-gold-200" />
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-display text-lg font-bold tracking-tight text-white">
+              <span className="font-display text-lg font-bold tracking-tight text-pine-950">
                 AurumAlert
               </span>
-              <span className="hidden sm:inline-flex text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blush-500/15 text-blush-200 border border-blush-400/25 uppercase tracking-wider">
+              <span className="hidden sm:inline-flex text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-jade-50 text-jade-700 border border-sage-300 uppercase tracking-wider">
                 INR Spot
               </span>
             </div>
           </a>
 
-          {/* Center Glass Pill Nav */}
-          <nav className="hidden md:flex items-center gap-1 bg-plum-900/75 border border-blush-300/15 p-1 rounded-xl text-xs font-medium text-plum-300">
+          {/* Center Muted-Sage Segmented Pill Nav */}
+          <nav className="hidden md:flex items-center gap-1 bg-sage-200/65 border border-sage-300/70 p-1 rounded-xl text-xs font-medium text-pine-700">
             <a
               href="#desk"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-blush-500/15 hover:text-white transition-all"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
             >
               Spot Desk
             </a>
             <a
               href="#quotes"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-blush-500/15 hover:text-white transition-all"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
             >
               Benchmarks
             </a>
             <a
               href="#calculator"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-blush-500/15 hover:text-white transition-all"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
             >
               Calculator
             </a>
             <a
               href="#trajectory"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-blush-500/15 hover:text-white transition-all"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
             >
               Trajectory
             </a>
             <a
               href="#alerts"
-              className="px-3.5 py-1.5 rounded-lg hover:bg-blush-500/15 hover:text-white transition-all"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-sage-50 hover:text-pine-950 transition-all"
             >
               Telegram
             </a>
           </nav>
 
-          {/* Right: Live Clock + Rose Gradient CTA */}
+          {/* Right: Live Clock + Deep Pine CTA */}
           <div className="flex items-center gap-2.5">
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-plum-900/80 border border-blush-300/15 text-[11px] font-mono text-plum-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sage-50/90 border border-sage-300/80 text-[11px] font-mono text-pine-800">
+              <span className="w-1.5 h-1.5 rounded-full bg-jade-500 animate-pulse" />
               <span className="tabular-numbers font-medium">
                 {currentTimeIST || 'Syncing IST...'}
               </span>
@@ -88,9 +88,9 @@ export function Header() {
 
             <a
               href="#alerts"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-gradient-to-r from-blush-500 to-fuchsia-500 hover:brightness-110 text-white px-3.5 py-2 rounded-xl transition-all shadow-md shadow-blush-600/25"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-pine-900 hover:bg-pine-800 text-sage-50 px-3.5 py-2 rounded-xl transition-all shadow-sm"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-3.5 h-3.5 text-gold-200" />
               <span className="hidden sm:inline">07:00 IST Alerts</span>
               <span className="sm:hidden">Alerts</span>
             </a>
