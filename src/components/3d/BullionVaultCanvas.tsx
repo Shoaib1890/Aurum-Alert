@@ -2,40 +2,46 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Rotate3d, Sparkles } from 'lucide-react';
+import { Rotate3d, Sparkles, Send } from 'lucide-react';
 import { MetalType } from '@/types/bullion';
+import { formatINR } from '@/lib/utils/formatters';
 
 interface BullionVaultCanvasProps {
   activeMetal?: MetalType;
+  activePrice?: number | null;
   onMetalChange?: (metal: MetalType) => void;
 }
 
 const SPECIMEN_INFO: Record<
   MetalType,
-  { label: string; title: string; code: string; spec: string }
+  { label: string; title: string; code: string; spec: string; unitLabel: string }
 > = {
   gold_24k: {
     label: '24K',
     title: '24K Fine Gold',
     code: 'XAU · 999.9',
-    spec: '10g Investment Ingot',
+    spec: '10g Minted Investment Ingot',
+    unitLabel: '10g',
   },
   gold_22k: {
     label: '22K',
     title: '22K Crown Gold',
     code: 'XAU · 916.0',
-    spec: '10g Hallmark Standard',
+    spec: '10g Hallmark Jewellery Bar',
+    unitLabel: '10g',
   },
   silver: {
     label: 'Silver',
     title: 'Fine Silver 999',
     code: 'XAG · 999.0',
-    spec: '1000g Cast Kilo Bar',
+    spec: '1000g Cast Kilogram Ingot',
+    unitLabel: '1kg',
   },
 };
 
 export function BullionVaultCanvas({
   activeMetal = 'gold_24k',
+  activePrice = null,
   onMetalChange,
 }: BullionVaultCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -52,7 +58,7 @@ export function BullionVaultCanvas({
     if (!currentMount) return;
 
     const width = currentMount.clientWidth || 360;
-    const height = currentMount.clientHeight || 380;
+    const height = currentMount.clientHeight || 360;
 
     // 1. Scene, Camera, Renderer
     const scene = new THREE.Scene();
@@ -240,7 +246,7 @@ export function BullionVaultCanvas({
     const particles = new THREE.Points(particleGeometry, particleMaterial);
     scene.add(particles);
 
-    // 6. Serene Vault Lighting
+    // 6. Serene Museum Lighting
     const ambientLight = new THREE.AmbientLight(0xeef5f0, 1.45);
     scene.add(ambientLight);
 
@@ -365,29 +371,36 @@ export function BullionVaultCanvas({
   const info = SPECIMEN_INFO[selectedMetal];
 
   return (
-    <div className="relative flex flex-col items-center">
-      {/* Sculptural Swiss Vault Arch Pedestal (Zero Boxy Outer Card!) */}
-      <div className="relative w-full max-w-[440px] rounded-t-[200px] rounded-b-[28px] bg-gradient-to-b from-[#173028] via-[#11231D] to-[#0B1713] border border-sage-400/35 shadow-[0_32px_70px_-24px_rgba(12,26,21,0.55)] overflow-hidden">
-        {/* Soft Architectural Overhead Vault Beam */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-44 rounded-full bg-jade-400/20 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-14 left-1/2 -translate-x-1/2 w-56 h-20 rounded-full bg-gold-300/15 blur-2xl pointer-events-none" />
+    <div className="relative flex flex-col items-center py-2">
+      {/* Overlapping Floating Startup Depth Badge — Top Right */}
+      <div className="hidden sm:flex items-center gap-2 absolute -top-2 right-2 lg:right-0 z-20 px-3.5 py-2 rounded-full bg-sage-50/90 backdrop-blur-xl border border-sage-300/80 shadow-lg shadow-pine-950/10 text-[11px] font-medium text-pine-900">
+        <span className="w-2 h-2 rounded-full bg-jade-500 animate-pulse" />
+        <Send className="w-3 h-3 text-jade-600" />
+        <span className="font-mono font-semibold">07:00 AM IST</span>
+      </div>
 
-        {/* Subtle Inner Hairline Arch Frame */}
-        <div className="absolute inset-3 rounded-t-[188px] rounded-b-[20px] border border-sage-200/10 pointer-events-none" />
+      {/* Sculptural Evergreen Vault Arch Pedestal */}
+      <div className="relative w-full max-w-[430px] rounded-t-[215px] rounded-b-[36px] bg-gradient-to-b from-[#17332A] via-[#11241E] to-[#0B1713] border border-sage-400/40 shadow-[0_36px_80px_-24px_rgba(12,26,21,0.58)] overflow-hidden">
+        {/* Soft Overhead Botanical Glow */}
+        <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-64 h-48 rounded-full bg-jade-400/22 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-16 left-1/2 -translate-x-1/2 w-56 h-24 rounded-full bg-gold-300/18 blur-2xl pointer-events-none" />
 
-        {/* Top Specimen Hallmark Label inside the Arch Crown */}
-        <div className="relative z-10 pt-8 pb-1 text-center pointer-events-none">
-          <div className="text-[10px] font-mono uppercase tracking-[0.26em] text-gold-200/90">
+        {/* Delicate Inner Arch Trim */}
+        <div className="absolute inset-3.5 rounded-t-[200px] rounded-b-[26px] border border-sage-200/12 pointer-events-none" />
+
+        {/* Arch Crown Hallmark */}
+        <div className="relative z-10 pt-9 pb-1 text-center pointer-events-none">
+          <div className="text-[10px] font-mono uppercase tracking-[0.28em] text-gold-200">
             {info.code}
           </div>
-          <div className="font-display text-sm font-semibold text-sage-100 mt-0.5">
+          <div className="font-display text-base font-bold text-sage-50 mt-0.5">
             {info.title}
           </div>
         </div>
 
-        {/* Dedicated 3D WebGL Canvas Stage */}
-        <div className="w-full h-72 sm:h-80 cursor-grab active:cursor-grabbing relative flex items-center justify-center">
-          {/* Dedicated empty mount div with ZERO React children */}
+        {/* Dedicated 3D WebGL Canvas */}
+        <div className="w-full h-72 sm:h-[310px] cursor-grab active:cursor-grabbing relative flex items-center justify-center">
+          {/* Empty mount div with ZERO React children */}
           <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
 
           {!isLoaded && (
@@ -398,19 +411,19 @@ export function BullionVaultCanvas({
           )}
         </div>
 
-        {/* Minimalist Integrated Plinth Control Bar */}
-        <div className="relative z-10 px-6 pb-5 pt-3 border-t border-sage-200/10 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4 text-xs font-mono">
+        {/* Sleek Floating Pill Control Dock inside the Arch Base */}
+        <div className="relative z-10 px-5 pb-5 pt-2 flex items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1 bg-sage-50/10 backdrop-blur-md p-1 rounded-full border border-sage-200/15 text-xs font-mono">
             {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
               const isActive = selectedMetal === metal;
               return (
                 <button
                   key={metal}
                   onClick={() => handleSelectMetal(metal)}
-                  className={`pb-1 transition-all cursor-pointer border-b-2 ${
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
                     isActive
-                      ? 'text-gold-200 border-gold-300 font-semibold'
-                      : 'text-sage-400 border-transparent hover:text-sage-100'
+                      ? 'bg-gold-300 text-pine-950 font-bold shadow-sm'
+                      : 'text-sage-200 hover:text-white'
                   }`}
                 >
                   {SPECIMEN_INFO[metal].label}
@@ -422,18 +435,26 @@ export function BullionVaultCanvas({
           <button
             onClick={() => setIsRotating(!isRotating)}
             title="Toggle 3D Auto-Rotation"
-            className="inline-flex items-center gap-1.5 text-[11px] font-mono text-sage-300 hover:text-gold-200 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sage-50/10 hover:bg-sage-50/15 border border-sage-200/15 text-[11px] font-mono text-sage-200 hover:text-gold-200 transition-all cursor-pointer"
           >
             <Rotate3d className="w-3.5 h-3.5" />
-            <span>{isRotating ? '360°' : 'Paused'}</span>
+            <span>{isRotating ? '360°' : 'Static'}</span>
           </button>
         </div>
       </div>
 
-      {/* Whisper Caption under the Arch */}
-      <p className="text-[11px] font-mono text-pine-600 mt-3 tracking-wide">
-        Drag specimen to inspect hallmark • {info.spec}
-      </p>
+      {/* Overlapping Floating Glass Spot Tag — Bottom Left */}
+      <div className="hidden sm:flex items-center gap-3 absolute bottom-10 -left-4 z-20 px-4 py-2.5 rounded-2xl bg-sage-50/92 backdrop-blur-xl border border-sage-300/80 shadow-xl shadow-pine-950/15">
+        <div className="w-2.5 h-2.5 rounded-full bg-gold-400 ring-4 ring-gold-200/60" />
+        <div>
+          <div className="text-[10px] font-mono uppercase tracking-wider text-pine-500">
+            {info.label} Spot ({info.unitLabel})
+          </div>
+          <div className="font-mono text-sm font-bold text-pine-950 tabular-numbers">
+            {activePrice ? formatINR(activePrice) : 'Live Spot'}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

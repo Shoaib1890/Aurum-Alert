@@ -48,11 +48,11 @@ export function ManualTriggerButton() {
       <div className="flex items-center gap-3">
         <Button
           variant="primary"
-          size="md"
+          size="lg"
           onClick={handleTestDispatch}
           isLoading={isLoading}
           disabled={isLoading}
-          className="rounded-xl text-xs font-semibold"
+          className="rounded-full text-xs font-semibold shadow-md shadow-pine-950/15"
         >
           <Send className="w-3.5 h-3.5 text-gold-200" />
           <span>Send Test Telegram Alert</span>

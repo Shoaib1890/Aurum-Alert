@@ -1,20 +1,26 @@
 import React from 'react';
+import { Globe } from 'lucide-react';
 
 export function BenchmarkExplainer() {
   return (
-    <div className="border-l-2 border-jade-600 pl-5 py-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div className="space-y-1">
-        <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-jade-700 font-semibold">
-          Market Disclosure • International Wholesale Spot in INR
+    <div className="rounded-3xl bg-sage-200/55 border border-sage-300/80 px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex items-start gap-3.5">
+        <div className="w-9 h-9 rounded-full bg-sage-50 border border-sage-300 text-jade-700 flex items-center justify-center shrink-0 mt-0.5">
+          <Globe className="w-4 h-4" />
         </div>
-        <p className="text-xs text-pine-700 leading-relaxed max-w-4xl">
-          Rates are sourced from <strong>GoldAPI.io</strong> and represent <strong>pure international bullion spot prices (COMEX/FOREX)</strong> converted to Indian Rupees. They <strong>exclude</strong> India customs duty (BCD), AIDC, local landing margins, GST (3%), and showroom making charges, and are not official IBJA domestic retail benchmark rates.
-        </p>
+        <div className="space-y-0.5">
+          <div className="text-xs font-semibold text-pine-950">
+            International Wholesale Spot in INR — Not Official IBJA Domestic Retail Rates
+          </div>
+          <p className="text-xs text-pine-700 leading-relaxed max-w-4xl">
+            Quotes are sourced from <strong>GoldAPI.io</strong> (COMEX/FOREX converted to INR) and exclude India customs duty (BCD), AIDC, state GST (3%), and jeweller making charges.
+          </p>
+        </div>
       </div>
 
-      <div className="shrink-0 font-mono text-[11px] text-pine-600">
-        FOREX / INR · Ex-Customs &amp; GST
-      </div>
+      <span className="shrink-0 px-3.5 py-1.5 rounded-full bg-sage-50/85 border border-sage-300 font-mono text-[11px] text-pine-700 self-start md:self-center">
+        FOREX / INR · Ex-GST
+      </span>
     </div>
   );
 }
