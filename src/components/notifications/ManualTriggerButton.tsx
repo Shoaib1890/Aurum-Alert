@@ -48,28 +48,27 @@ export function ManualTriggerButton() {
       <div className="flex items-center gap-3">
         <Button
           variant="primary"
-          size="sm"
+          size="md"
           onClick={handleTestDispatch}
           isLoading={isLoading}
           disabled={isLoading}
-          className="gap-2 bg-sky-600 hover:bg-sky-700 text-xs"
+          className="rounded-xl text-xs font-semibold"
         >
-          <Send className="w-3.5 h-3.5" />
+          <Send className="w-3.5 h-3.5 text-bronze-300" />
           <span>Send Test Telegram Alert</span>
         </Button>
       </div>
 
-      {/* Result feedback */}
       {feedback.type === 'success' && (
-        <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
-          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="flex items-center gap-1.5 text-xs text-emerald-900 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
+          <CheckCircle className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>{feedback.message}</span>
         </div>
       )}
 
       {feedback.type === 'error' && (
-        <div className="flex items-start gap-1.5 text-xs text-rose-800 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 max-w-md">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-1.5 text-xs text-rose-900 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 max-w-md">
+          <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
           <span>{feedback.message}</span>
         </div>
       )}

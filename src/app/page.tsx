@@ -11,7 +11,7 @@ import { MarketTickerTape } from '@/components/dashboard/MarketTickerTape';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { INITIAL_EMPTY_RATES, DEFAULT_NOTIFICATION_CONFIG } from '@/lib/constants';
 import { BullionOverview, MetalType } from '@/types/bullion';
-import { Sparkles, Shield, Eye, Flame } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ShieldCheck, Clock } from 'lucide-react';
 
 export default function DashboardPage() {
   const [overview, setOverview] = useState<BullionOverview>({
@@ -26,11 +26,9 @@ export default function DashboardPage() {
   });
 
   const [active3dMetal, setActive3dMetal] = useState<MetalType>('gold_24k');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
 
-  // Fetch prices from server API route
   const fetchPrices = useCallback(async (isManualRefresh: boolean = false) => {
     if (isManualRefresh) {
       setIsRefreshing(true);
@@ -51,17 +49,14 @@ export default function DashboardPage() {
     } catch (err) {
       console.error('Failed to fetch bullion rates:', err);
     } finally {
-      setIsLoading(false);
       setIsRefreshing(false);
     }
   }, []);
 
-  // Initial load
   useEffect(() => {
     fetchPrices(false);
   }, [fetchPrices]);
 
-  // Cooldown countdown timer
   useEffect(() => {
     if (cooldownRemaining <= 0) return;
 
@@ -78,13 +73,77 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-10">
-      {/* 1. Live Continuous Financial Ticker Tape across the very top */}
-      <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
+    <div className="space-y-14">
+      {/* 1. Continuous Bullion Ticker Ribbon */}
+      <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 sm:-mt-10">
         <MarketTickerTape overview={overview} />
       </div>
 
-      {/* 2. System Status & Engine Pipeline */}
+      {/* 2. Editorial Startup Hero + 3D Assay Vault Card */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center pt-2 sm:pt-6">
+        {/* Left Editorial Pitch */}
+        <div className="lg:col-span-6 space-y-7">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-bronze-100/90 border border-bronze-200/80 text-bronze-700 text-xs font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-bronze-500" />
+            <span>International Spot Bullion Benchmarked in INR</span>
+          </div>
+
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-obsidian-950 leading-[1.08]">
+            Track &amp; verify
+            <br />
+            daily bullion rates,
+            <br />
+            <span className="italic font-normal text-bronze-500">effortlessly.</span>
+          </h1>
+
+          <p className="text-obsidian-600 text-base sm:text-[17px] leading-relaxed max-w-xl">
+            AurumAlert brings live India wholesale gold (24K, 22K per 10g) and fine silver (1kg) spot feeds into one calm terminal — complete with 3D specimen inspection, portfolio valuation, and exact 07:00 AM IST Telegram group alerts.
+          </p>
+
+          {/* Primary CTA Pair */}
+          <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <a
+              href="#quotes"
+              className="inline-flex items-center gap-2 bg-obsidian-950 hover:bg-obsidian-800 text-alabaster-50 text-sm font-semibold px-6 py-3.5 rounded-xl transition-all shadow-sm"
+            >
+              <span>Inspect live quotes</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <a
+              href="#calculator"
+              className="inline-flex items-center gap-2 bg-white hover:bg-alabaster-100 text-obsidian-900 border border-alabaster-300 text-sm font-semibold px-6 py-3.5 rounded-xl transition-all shadow-xs"
+            >
+              <span>Open valuation calculator</span>
+            </a>
+          </div>
+
+          {/* Calm Trust Micro-Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-alabaster-300/80 text-xs text-obsidian-600">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-bronze-500 shrink-0" />
+              <span>Real-time GoldAPI.io XAU &amp; XAG spot feed</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-bronze-500 shrink-0" />
+              <span>Punctual 07:00 AM IST Telegram broadcast</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-bronze-500 shrink-0" />
+              <span>Quota-safe 30-min caching • Zero mock prices</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Elevated White Gallery Card with 3D WebGL Specimen */}
+        <div className="lg:col-span-6">
+          <BullionVaultCanvas
+            activeMetal={active3dMetal}
+            onMetalChange={(m) => setActive3dMetal(m)}
+          />
+        </div>
+      </section>
+
+      {/* 3. Live Feed Status & Manual Refresh Bar */}
       <section>
         <StatusBanner
           overview={overview}
@@ -94,61 +153,18 @@ export default function DashboardPage() {
         />
       </section>
 
-      {/* 3. Hero Showcase: 3D Bullion Vault Model & Real-Time Spot Benchmark Focus */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Left Hero Pitch */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
-            <span>Interactive 3D WebGL Mint Inspection</span>
-          </div>
-
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight font-mono">
-            PRECISION <span className="gold-gradient-text">BULLION</span> BENCHMARK VAULT
-          </h2>
-
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl font-sans">
-            Real-time India wholesale gold (24K, 22K per 10g) and silver (per 1kg) spot rates. Engineered with 3D specimen inspection, mathematical portfolio valuation, and independent daily 7:00 AM IST Telegram alerts.
-          </p>
-
-          <div className="grid grid-cols-3 gap-3 pt-2 font-mono">
-            <div className="p-3.5 rounded-xl bg-vault-900 border border-amber-500/20">
-              <div className="text-xs text-slate-400">24K Fine Gold</div>
-              <div className="text-lg font-bold text-amber-200 mt-1">999.9 Purity</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Per 10 Grams</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-vault-900 border border-amber-600/20">
-              <div className="text-xs text-slate-400">22K Crown Gold</div>
-              <div className="text-lg font-bold text-amber-300 mt-1">916 Hallmark</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Per 10 Grams</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-vault-900 border border-slate-700/60">
-              <div className="text-xs text-slate-400">Silver Ingot</div>
-              <div className="text-lg font-bold text-slate-200 mt-1">999.0 Pure</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Per 1 Kilogram</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: The Interactive 3D WebGL Bullion Ingot */}
-        <div className="lg:col-span-5">
-          <BullionVaultCanvas
-            activeMetal={active3dMetal}
-            onMetalChange={(m) => setActive3dMetal(m)}
-          />
-        </div>
-      </section>
-
-      {/* 4. Live Spot Rates Cards Grid */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
+      {/* 4. Live Benchmark Quotes Grid */}
+      <section id="quotes" className="space-y-6 scroll-mt-24">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h3 className="text-xl font-black text-white font-mono tracking-tight flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-              <span>LIVE BENCHMARK QUOTES</span>
-            </h3>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Standardized wholesale spot prices converted to INR via live Forex rates.
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-bronze-500 mb-1">
+              Spot Market Desk
+            </div>
+            <h2 className="font-serif text-3xl font-bold text-obsidian-950 tracking-tight">
+              Live Benchmark Quotes
+            </h2>
+            <p className="text-sm text-obsidian-600 mt-1">
+              Standardized wholesale international spot prices converted to INR via live Forex rates.
             </p>
           </div>
         </div>
@@ -156,23 +172,23 @@ export default function DashboardPage() {
         <PriceOverview rates={overview.rates} />
       </section>
 
-      {/* 5. Interactive Bullion Valuation Terminal (Calculator) */}
-      <section>
+      {/* 5. Interactive Bullion Valuation Calculator */}
+      <section id="calculator" className="scroll-mt-24">
         <BullionCalculator overview={overview} />
       </section>
 
-      {/* 6. Regulatory & Source Notice Banner */}
+      {/* 6. Historical Trajectory Chart */}
+      <section id="trajectory" className="scroll-mt-24">
+        <HistoricalChart />
+      </section>
+
+      {/* 7. Regulatory Disclosure Banner */}
       <section>
         <BenchmarkExplainer />
       </section>
 
-      {/* 7. Historical Trajectory Terminal (Bloomberg View Chart) */}
-      <section>
-        <HistoricalChart />
-      </section>
-
-      {/* 8. Telegram Dispatch Command Center */}
-      <section>
+      {/* 8. Automated Telegram Broadcast Desk */}
+      <section id="alerts" className="scroll-mt-24">
         <NotificationSettings config={DEFAULT_NOTIFICATION_CONFIG} />
       </section>
     </div>

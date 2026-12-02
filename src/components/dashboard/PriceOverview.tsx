@@ -9,26 +9,23 @@ interface PriceOverviewProps {
 
 export function PriceOverview({ rates }: PriceOverviewProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-      {/* 24K Gold Card */}
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <PriceCard
         rate={rates.gold_24k}
         accentColor="gold"
-        icon={<Coins className="w-6 h-6 text-amber-400" />}
+        icon={<Coins className="w-5 h-5 text-bronze-600" />}
       />
 
-      {/* 22K Gold Card */}
       <PriceCard
         rate={rates.gold_22k}
         accentColor="crown"
-        icon={<CircleDot className="w-6 h-6 text-amber-500" />}
+        icon={<CircleDot className="w-5 h-5 text-bronze-600" />}
       />
 
-      {/* Silver 999 Card */}
       <PriceCard
         rate={rates.silver}
         accentColor="silver"
-        icon={<Shield className="w-6 h-6 text-slate-300" />}
+        icon={<Shield className="w-5 h-5 text-slate-600" />}
       />
     </div>
   );

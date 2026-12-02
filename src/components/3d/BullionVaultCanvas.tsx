@@ -2,13 +2,40 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Rotate3d, Sparkles, Layers, ShieldCheck } from 'lucide-react';
+import { Rotate3d, Sparkles, Layers } from 'lucide-react';
 import { MetalType } from '@/types/bullion';
 
 interface BullionVaultCanvasProps {
   activeMetal?: MetalType;
   onMetalChange?: (metal: MetalType) => void;
 }
+
+const SPECIMEN_META: Record<
+  MetalType,
+  { title: string; subtitle: string; code: string; swatchClass: string; tag: string }
+> = {
+  gold_24k: {
+    title: '24K Fine Gold — 999.9',
+    subtitle: '10g Minted Investment Ingot',
+    code: 'XAU-9999-10G',
+    swatchClass: 'swatch-gold-24k',
+    tag: '24K Ingot',
+  },
+  gold_22k: {
+    title: '22K Crown Gold — 916',
+    subtitle: '10g Hallmark Jewellery Standard',
+    code: 'XAU-9160-10G',
+    swatchClass: 'swatch-gold-22k',
+    tag: '22K Crown',
+  },
+  silver: {
+    title: 'Fine Silver — 999.0',
+    subtitle: '1000g Cast Kilogram Bullion Bar',
+    code: 'XAG-9990-1KG',
+    swatchClass: 'swatch-silver-999',
+    tag: 'Silver Kilo',
+  },
+};
 
 export function BullionVaultCanvas({
   activeMetal = 'gold_24k',
@@ -33,7 +60,7 @@ export function BullionVaultCanvas({
 
     // 1. Scene, Camera, Renderer
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x06070a, 0.05);
+    scene.fog = new THREE.FogExp2(0x171411, 0.045);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
     camera.position.set(0, 0.35, 4.2);
@@ -58,7 +85,6 @@ export function BullionVaultCanvas({
       canvas.height = 512;
       const ctx = canvas.getContext('2d')!;
 
-      // Base texture fill with subtle brushed metal gradient
       const grad = ctx.createLinearGradient(0, 0, 1024, 512);
       if (metal === 'silver') {
         grad.addColorStop(0, '#E2E8F0');
@@ -93,11 +119,9 @@ export function BullionVaultCanvas({
       ctx.shadowOffsetY = 2;
       ctx.shadowBlur = 1;
 
-      // Brand Title
       ctx.font = 'bold 54px monospace';
       ctx.fillText('AURUM ALERT', 512, 130);
 
-      // Hallmark Emblem Circle
       ctx.beginPath();
       ctx.arc(512, 230, 50, 0, Math.PI * 2);
       ctx.lineWidth = 6;
@@ -107,7 +131,6 @@ export function BullionVaultCanvas({
       ctx.font = 'bold 26px sans-serif';
       ctx.fillText('★ 999 ★', 512, 238);
 
-      // Purity & Weight
       ctx.font = 'bold 44px sans-serif';
       if (metal === 'silver') {
         ctx.fillText('FINE SILVER 999.0', 512, 340);
@@ -202,8 +225,8 @@ export function BullionVaultCanvas({
     ingotMesh.position.set(0, 0, 0);
     scene.add(ingotMesh);
 
-    // 5. Floating Dust / Atmospheric Particles
-    const particleCount = 60;
+    // 5. Subtle Warm Gallery Dust Particles
+    const particleCount = 48;
     const particleGeometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
 
@@ -215,34 +238,31 @@ export function BullionVaultCanvas({
     particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
     const particleMaterial = new THREE.PointsMaterial({
-      color: selectedMetal === 'silver' ? 0xcbd5e1 : 0xfde047,
-      size: 0.04,
+      color: selectedMetal === 'silver' ? 0xe2e8f0 : 0xead19c,
+      size: 0.035,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.55,
     });
     const particles = new THREE.Points(particleGeometry, particleMaterial);
     scene.add(particles);
 
-    // 6. Realistic Lighting Setup
-    const ambientLight = new THREE.AmbientLight(0x0a101d, 1.8);
+    // 6. Gallery Lighting Setup
+    const ambientLight = new THREE.AmbientLight(0xfff5e4, 1.5);
     scene.add(ambientLight);
 
-    // Golden Key Spotlight
-    const keyLight = new THREE.DirectionalLight(0xfffae6, 3.5);
+    const keyLight = new THREE.DirectionalLight(0xfffae6, 3.6);
     keyLight.position.set(3, 4, 3);
     scene.add(keyLight);
 
-    // Cyan / Platinum Rim Light
-    const rimLight = new THREE.PointLight(0x38bdf8, 2.5, 10);
+    const rimLight = new THREE.PointLight(0xe6d5b8, 2.2, 10);
     rimLight.position.set(-4, 2, -2);
     scene.add(rimLight);
 
-    // Warm underside bounce light
-    const bounceLight = new THREE.PointLight(0xe5b842, 1.8, 8);
+    const bounceLight = new THREE.PointLight(0xd9a84e, 1.8, 8);
     bounceLight.position.set(0, -3, 2);
     scene.add(bounceLight);
 
-    // 7. Mouse Drag Interactive Rotation
+    // 7. Mouse & Touch Drag Interactive Rotation
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
 
@@ -266,7 +286,6 @@ export function BullionVaultCanvas({
       isDragging = false;
     };
 
-    // Touch support for mobile
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 1) {
         isDragging = true;
@@ -296,28 +315,24 @@ export function BullionVaultCanvas({
 
     // 8. Animation Loop
     let animationFrameId: number;
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
       const elapsedTime = clock.getElapsedTime();
 
-      // Gentle auto-rotation when not user-dragging
       if (isRotating && !isDragging) {
         ingotMesh.rotation.y += 0.005;
         ingotMesh.position.y = Math.sin(elapsedTime * 1.2) * 0.04;
       }
 
-      // Rotate particle aura
-      particles.rotation.y = elapsedTime * 0.03;
-
+      particles.rotation.y = elapsedTime * 0.025;
       renderer.render(scene, camera);
     };
 
     animate();
     setIsLoaded(true);
 
-    // Handle Resize
     const handleResize = () => {
       if (!currentMount) return;
       const newW = currentMount.clientWidth;
@@ -353,86 +368,96 @@ export function BullionVaultCanvas({
     if (onMetalChange) onMetalChange(metal);
   };
 
-  return (
-    <div className="relative w-full rounded-2xl glass-panel p-5 overflow-hidden group">
-      {/* Ambient background glows */}
-      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+  const currentMeta = SPECIMEN_META[selectedMetal];
 
-      {/* Header Bar */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-          <span className="text-xs font-mono uppercase tracking-widest text-amber-300 font-bold">
-            Interactive 3D Vault Ingot
-          </span>
+  return (
+    <div className="editorial-card rounded-[28px] p-5 sm:p-6 relative overflow-hidden">
+      {/* Editorial Card Header (FrameVault-inspired gallery header) */}
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <div className="text-[10px] font-sans font-semibold uppercase tracking-[0.18em] text-bronze-500">
+            Assay Specimen Vault
+          </div>
+          <h3 className="font-serif text-xl font-bold text-obsidian-950 mt-0.5">
+            {currentMeta.title}
+          </h3>
+          <p className="text-xs text-obsidian-500 mt-0.5">{currentMeta.subtitle}</p>
         </div>
 
-        {/* Rotation Lock Toggle */}
-        <button
-          onClick={() => setIsRotating(!isRotating)}
-          title="Toggle 3D Auto-Rotation"
-          className="text-slate-400 hover:text-amber-300 transition-colors p-1 rounded-md bg-vault-800/80 border border-slate-700/60 text-xs flex items-center gap-1 cursor-pointer"
-        >
-          <Rotate3d className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-mono">{isRotating ? 'Spinning' : 'Static'}</span>
-        </button>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] font-medium shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+          Live
+        </span>
       </div>
 
-      {/* Three.js Canvas Container */}
-      <div className="w-full h-72 sm:h-80 cursor-grab active:cursor-grabbing relative flex items-center justify-center">
-        {/* Dedicated WebGL canvas mount container that has ZERO React children */}
+      {/* Warm Obsidian Velvet Museum Stage for 3D Specimen */}
+      <div className="w-full h-72 sm:h-80 rounded-2xl bg-gradient-to-br from-[#231E18] via-[#171411] to-[#110F0D] border border-obsidian-800/40 cursor-grab active:cursor-grabbing relative flex items-center justify-center overflow-hidden shadow-inner">
+        {/* Subtle gallery overhead spotlight */}
+        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-bronze-300/15 blur-3xl pointer-events-none" />
+
+        {/* Dedicated WebGL canvas mount container with ZERO React children */}
         <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
 
-        {/* React-controlled overlay */}
+        {/* React-controlled loading overlay */}
         {!isLoaded && (
-          <div className="flex flex-col items-center gap-2 text-slate-500 text-xs pointer-events-none z-10">
-            <Sparkles className="w-5 h-5 text-amber-400 animate-spin" />
-            <span>Forging 3D Specimen...</span>
+          <div className="flex flex-col items-center gap-2 text-alabaster-300 text-xs pointer-events-none z-10">
+            <Sparkles className="w-5 h-5 text-bronze-300 animate-spin" />
+            <span>Preparing 3D Specimen...</span>
           </div>
         )}
       </div>
 
-      {/* Drag Hint & Spec Selector */}
-      <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-        <span className="text-slate-400 text-[11px] flex items-center gap-1.5 font-mono">
-          <Layers className="w-3.5 h-3.5 text-amber-400" />
-          <span>Click & Drag to Rotate 360°</span>
-        </span>
+      {/* Metallic Swatch Tabs */}
+      <div className="grid grid-cols-3 gap-2.5 mt-4">
+        {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
+          const item = SPECIMEN_META[metal];
+          const isActive = selectedMetal === metal;
+          return (
+            <button
+              key={metal}
+              onClick={() => handleSelectMetal(metal)}
+              className={`group text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-alabaster-100 border-bronze-400 shadow-xs'
+                  : 'bg-white border-alabaster-300/80 hover:border-bronze-300 hover:bg-alabaster-50'
+              }`}
+            >
+              <div className={`h-2.5 w-full rounded-md mb-2 ${item.swatchClass}`} />
+              <div className="text-xs font-semibold text-obsidian-950 leading-tight">
+                {item.tag}
+              </div>
+              <div className="text-[10px] font-mono text-obsidian-500 mt-0.5">
+                {metal === 'silver' ? '1000g' : '10g'}
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-        {/* Metal Select Tabs */}
-        <div className="inline-flex rounded-xl bg-vault-900 p-1 border border-amber-500/20 text-xs">
-          <button
-            onClick={() => handleSelectMetal('gold_24k')}
-            className={`px-3 py-1 rounded-lg font-mono font-medium transition-all cursor-pointer ${
-              selectedMetal === 'gold_24k'
-                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            24K Ingot
-          </button>
-          <button
-            onClick={() => handleSelectMetal('gold_22k')}
-            className={`px-3 py-1 rounded-lg font-mono font-medium transition-all cursor-pointer ${
-              selectedMetal === 'gold_22k'
-                ? 'bg-amber-600/20 text-amber-300 border border-amber-600/40 shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            22K Crown
-          </button>
-          <button
-            onClick={() => handleSelectMetal('silver')}
-            className={`px-3 py-1 rounded-lg font-mono font-medium transition-all cursor-pointer ${
-              selectedMetal === 'silver'
-                ? 'bg-slate-700/40 text-slate-100 border border-slate-500/40 shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Silver Kilo
-          </button>
+      {/* Signature Dark Espresso Bottom Anchor Bar */}
+      <div className="mt-4 rounded-2xl bg-obsidian-950 text-alabaster-100 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-obsidian-800 flex items-center justify-center text-bronze-300 shrink-0">
+            <Layers className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-[10px] font-mono uppercase tracking-wider text-obsidian-400">
+              Interactive 360° Inspect
+            </div>
+            <div className="text-xs font-mono text-alabaster-100 tracking-wide">
+              {currentMeta.code}
+            </div>
+          </div>
         </div>
+
+        <button
+          onClick={() => setIsRotating(!isRotating)}
+          title="Toggle 3D Auto-Rotation"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-bronze-200 text-[11px] font-mono transition-colors cursor-pointer"
+        >
+          <Rotate3d className="w-3.5 h-3.5" />
+          <span>{isRotating ? 'Spinning' : 'Static'}</span>
+        </button>
       </div>
     </div>
   );

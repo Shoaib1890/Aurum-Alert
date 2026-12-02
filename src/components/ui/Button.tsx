@@ -18,25 +18,25 @@ export function Button({
 }: ButtonProps) {
   const variantStyles = {
     primary:
-      'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 shadow-sm',
+      'bg-obsidian-950 text-alabaster-50 hover:bg-obsidian-800 active:bg-obsidian-950 disabled:bg-alabaster-300 disabled:text-obsidian-400 shadow-sm',
     secondary:
-      'bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-950 disabled:bg-slate-200 disabled:text-slate-400',
+      'bg-bronze-500 text-white hover:bg-bronze-600 active:bg-bronze-700 disabled:bg-alabaster-300 disabled:text-obsidian-400 shadow-sm',
     outline:
-      'border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 disabled:bg-slate-50 disabled:text-slate-300 disabled:border-slate-200',
+      'border border-alabaster-300 text-obsidian-900 bg-white hover:bg-alabaster-100 hover:border-bronze-300 disabled:bg-alabaster-100 disabled:text-obsidian-400 disabled:border-alabaster-200',
     ghost:
-      'text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:text-slate-300',
+      'text-obsidian-600 hover:bg-alabaster-200/70 hover:text-obsidian-950 disabled:text-obsidian-400',
   };
 
   const sizeStyles = {
-    sm: 'text-xs px-3 py-1.5 rounded-lg font-medium',
-    md: 'text-sm px-4 py-2 rounded-lg font-medium',
-    lg: 'text-base px-5 py-2.5 rounded-xl font-medium',
+    sm: 'text-xs px-3.5 py-2 rounded-xl font-medium',
+    md: 'text-sm px-5 py-2.5 rounded-xl font-medium',
+    lg: 'text-sm px-6 py-3 rounded-2xl font-semibold',
   };
 
   return (
     <button
       className={twMerge(
-        'inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1',
+        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-bronze-400/50 focus:ring-offset-1',
         variantStyles[variant],
         sizeStyles[size],
         className
@@ -47,7 +47,7 @@ export function Button({
       {isLoading ? (
         <>
           <svg
-            className="animate-spin -ml-1 mr-2 h-4 w-4 text-current"
+            className="animate-spin -ml-1 mr-1.5 h-4 w-4 text-current"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"

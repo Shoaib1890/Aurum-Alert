@@ -1,19 +1,39 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import {
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+} from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 
-const inter = Inter({
+const playfair = Playfair_Display({
   subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-serif',
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-sans',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-mono',
 });
 
 export const metadata: Metadata = {
-  title: 'Daily Bullion Alert | Gold & Silver Spot Rates',
+  title: 'Aurum Alert | Precision Bullion Benchmark & Daily Telegram Desk',
   description:
-    'Track daily India gold and silver spot prices with automated morning Telegram alerts scheduled for 7:00 AM IST.',
+    'Editorial bullion benchmark terminal tracking live 24K & 22K Gold and Fine Silver 999 spot prices in INR with automated 07:00 AM IST Telegram broadcasts.',
 };
 
 export default function RootLayout({
@@ -22,10 +42,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="min-h-screen flex flex-col bg-vault-950 text-slate-100 antialiased font-sans selection:bg-amber-500/30 selection:text-amber-200">
+    <html
+      lang="en"
+      className={`${playfair.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-screen flex flex-col text-obsidian-950 antialiased font-sans selection:bg-bronze-200 selection:text-obsidian-950">
         <Header />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           {children}
         </main>
         <Footer />
