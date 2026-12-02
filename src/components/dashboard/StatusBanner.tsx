@@ -23,9 +23,8 @@ export function StatusBanner({
 
   return (
     <div className="space-y-3">
-      {/* Warning Alert if Stale */}
       {isStale && (
-        <div className="bg-amber-50/90 border border-amber-200 text-amber-900 rounded-2xl p-4 flex items-start gap-3">
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3.5 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed">
             <span className="font-semibold text-amber-950">Stale Market Snapshot: </span>
@@ -34,42 +33,39 @@ export function StatusBanner({
         </div>
       )}
 
-      {/* Editorial Telemetry Bar */}
-      <div className="editorial-card rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Left: Data Feed Identity */}
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-alabaster-100 border border-alabaster-300 flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4 text-emerald-700" />
+      <div className="bento-card rounded-2xl px-4 py-3.5 sm:px-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-cobalt-50 border border-cobalt-200/80 flex items-center justify-center shrink-0">
+              <Activity className="w-4 h-4 text-cobalt-600" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-obsidian-950 tracking-tight">
-                  Live Spot Feed • {overview.providerName || 'GoldAPI.io'}
-                </h2>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                  Live
+                <span className="text-xs font-semibold text-navy-950">
+                  {overview.providerName || 'GoldAPI.io'} Feed
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  ONLINE
                 </span>
               </div>
-              <p className="text-xs text-obsidian-500 mt-0.5">
-                2-call batching (XAU + XAG) with 30-min quota protection • Daily 07:00 AM IST Telegram broadcast
+              <p className="text-[11px] text-navy-500">
+                2-call parallel XAU+XAG batching • 30-min quota cache • Exact 07:00 AM IST Telegram broadcast
               </p>
             </div>
           </div>
 
-          {/* Right: Telemetry & Refresh Action */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {overview.cacheInfo?.isCached && (
-              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-alabaster-100 border border-alabaster-300/80 text-xs text-obsidian-600 font-mono">
-                <Clock className="w-3.5 h-3.5 text-bronze-500" />
-                <span>Cached ({Math.floor(overview.cacheInfo.cacheAgeSeconds / 60)}m ago)</span>
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-glacier-100 border border-glacier-300/70 text-[11px] text-navy-600 font-mono">
+                <Clock className="w-3.5 h-3.5 text-cobalt-600" />
+                <span>Cached {Math.floor(overview.cacheInfo.cacheAgeSeconds / 60)}m ago</span>
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-alabaster-100 border border-alabaster-300/80 text-xs font-mono">
-              <span className="text-obsidian-500">Sync:</span>
-              <span className="text-obsidian-900 font-medium">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-glacier-100 border border-glacier-300/70 text-[11px] font-mono">
+              <span className="text-navy-400">Updated:</span>
+              <span className="text-navy-900 font-medium">
                 {overview.lastSuccessfulSync
                   ? formatISTTimestamp(overview.lastSuccessfulSync)
                   : 'Pending'}
@@ -82,11 +78,11 @@ export function StatusBanner({
               onClick={onRefresh}
               isLoading={isRefreshing}
               disabled={isRefreshing || cooldownRemaining > 0}
-              className="rounded-xl text-xs font-medium"
+              className="rounded-xl text-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>
-                {cooldownRemaining > 0 ? `Cooldown (${cooldownRemaining}s)` : 'Refresh Spot'}
+                {cooldownRemaining > 0 ? `Wait ${cooldownRemaining}s` : 'Refresh Spot'}
               </span>
             </Button>
           </div>

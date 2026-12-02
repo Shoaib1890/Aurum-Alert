@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Rotate3d, Sparkles, Layers } from 'lucide-react';
+import { Rotate3d, Sparkles, Box } from 'lucide-react';
 import { MetalType } from '@/types/bullion';
 
 interface BullionVaultCanvasProps {
@@ -10,30 +10,24 @@ interface BullionVaultCanvasProps {
   onMetalChange?: (metal: MetalType) => void;
 }
 
-const SPECIMEN_META: Record<
+const SPECIMEN_INFO: Record<
   MetalType,
-  { title: string; subtitle: string; code: string; swatchClass: string; tag: string }
+  { label: string; title: string; spec: string }
 > = {
   gold_24k: {
-    title: '24K Fine Gold — 999.9',
-    subtitle: '10g Minted Investment Ingot',
-    code: 'XAU-9999-10G',
-    swatchClass: 'swatch-gold-24k',
-    tag: '24K Ingot',
+    label: '24K Ingot',
+    title: '24K Fine Gold Bar',
+    spec: '999.9 Fineness • 10g Mint Standard',
   },
   gold_22k: {
-    title: '22K Crown Gold — 916',
-    subtitle: '10g Hallmark Jewellery Standard',
-    code: 'XAU-9160-10G',
-    swatchClass: 'swatch-gold-22k',
-    tag: '22K Crown',
+    label: '22K Crown',
+    title: '22K Crown Gold Bar',
+    spec: '916.0 Hallmark • 10g Jewellery Standard',
   },
   silver: {
-    title: 'Fine Silver — 999.0',
-    subtitle: '1000g Cast Kilogram Bullion Bar',
-    code: 'XAG-9990-1KG',
-    swatchClass: 'swatch-silver-999',
-    tag: 'Silver Kilo',
+    label: 'Silver 1kg',
+    title: 'Fine Silver Kilo Bar',
+    spec: '999.0 Purity • 1000g Cast Ingot',
   },
 };
 
@@ -46,7 +40,6 @@ export function BullionVaultCanvas({
   const [isRotating, setIsRotating] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Keep internal state in sync with prop
   useEffect(() => {
     setSelectedMetal(activeMetal);
   }, [activeMetal]);
@@ -60,7 +53,7 @@ export function BullionVaultCanvas({
 
     // 1. Scene, Camera, Renderer
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x171411, 0.045);
+    scene.fog = new THREE.FogExp2(0x0b162a, 0.045);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
     camera.position.set(0, 0.35, 4.2);
@@ -102,7 +95,6 @@ export function BullionVaultCanvas({
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1024, 512);
 
-      // Engraved border bevel line
       ctx.strokeStyle = 'rgba(0,0,0,0.45)';
       ctx.lineWidth = 8;
       ctx.strokeRect(40, 40, 944, 432);
@@ -111,7 +103,6 @@ export function BullionVaultCanvas({
       ctx.lineWidth = 4;
       ctx.strokeRect(48, 48, 928, 416);
 
-      // Hallmark Text Engraving
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.shadowColor = 'rgba(255, 255, 255, 0.4)';
@@ -187,7 +178,7 @@ export function BullionVaultCanvas({
     const getMaterialConfig = (metal: MetalType) => {
       if (metal === 'silver') {
         return {
-          color: 0xd8e0ea,
+          color: 0xdce5f0,
           metalness: 0.96,
           roughness: 0.16,
           clearcoat: 0.4,
@@ -225,7 +216,7 @@ export function BullionVaultCanvas({
     ingotMesh.position.set(0, 0, 0);
     scene.add(ingotMesh);
 
-    // 5. Subtle Warm Gallery Dust Particles
+    // 5. Subtle Glacier Dust Particles
     const particleCount = 48;
     const particleGeometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
@@ -238,7 +229,7 @@ export function BullionVaultCanvas({
     particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
     const particleMaterial = new THREE.PointsMaterial({
-      color: selectedMetal === 'silver' ? 0xe2e8f0 : 0xead19c,
+      color: selectedMetal === 'silver' ? 0x93c5fd : 0xfde68a,
       size: 0.035,
       transparent: true,
       opacity: 0.55,
@@ -246,19 +237,19 @@ export function BullionVaultCanvas({
     const particles = new THREE.Points(particleGeometry, particleMaterial);
     scene.add(particles);
 
-    // 6. Gallery Lighting Setup
-    const ambientLight = new THREE.AmbientLight(0xfff5e4, 1.5);
+    // 6. Crisp Studio Lighting
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 1.4);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffae6, 3.6);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.4);
     keyLight.position.set(3, 4, 3);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0xe6d5b8, 2.2, 10);
+    const rimLight = new THREE.PointLight(0x60a5fa, 2.8, 10);
     rimLight.position.set(-4, 2, -2);
     scene.add(rimLight);
 
-    const bounceLight = new THREE.PointLight(0xd9a84e, 1.8, 8);
+    const bounceLight = new THREE.PointLight(0xfbbf24, 1.6, 8);
     bounceLight.position.set(0, -3, 2);
     scene.add(bounceLight);
 
@@ -368,96 +359,72 @@ export function BullionVaultCanvas({
     if (onMetalChange) onMetalChange(metal);
   };
 
-  const currentMeta = SPECIMEN_META[selectedMetal];
+  const info = SPECIMEN_INFO[selectedMetal];
 
   return (
-    <div className="editorial-card rounded-[28px] p-5 sm:p-6 relative overflow-hidden">
-      {/* Editorial Card Header (FrameVault-inspired gallery header) */}
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <div className="text-[10px] font-sans font-semibold uppercase tracking-[0.18em] text-bronze-500">
-            Assay Specimen Vault
-          </div>
-          <h3 className="font-serif text-xl font-bold text-obsidian-950 mt-0.5">
-            {currentMeta.title}
-          </h3>
-          <p className="text-xs text-obsidian-500 mt-0.5">{currentMeta.subtitle}</p>
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] font-medium shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-          Live
-        </span>
-      </div>
-
-      {/* Warm Obsidian Velvet Museum Stage for 3D Specimen */}
-      <div className="w-full h-72 sm:h-80 rounded-2xl bg-gradient-to-br from-[#231E18] via-[#171411] to-[#110F0D] border border-obsidian-800/40 cursor-grab active:cursor-grabbing relative flex items-center justify-center overflow-hidden shadow-inner">
-        {/* Subtle gallery overhead spotlight */}
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-bronze-300/15 blur-3xl pointer-events-none" />
-
-        {/* Dedicated WebGL canvas mount container with ZERO React children */}
-        <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
-
-        {/* React-controlled loading overlay */}
-        {!isLoaded && (
-          <div className="flex flex-col items-center gap-2 text-alabaster-300 text-xs pointer-events-none z-10">
-            <Sparkles className="w-5 h-5 text-bronze-300 animate-spin" />
-            <span>Preparing 3D Specimen...</span>
-          </div>
-        )}
-      </div>
-
-      {/* Metallic Swatch Tabs */}
-      <div className="grid grid-cols-3 gap-2.5 mt-4">
-        {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
-          const item = SPECIMEN_META[metal];
-          const isActive = selectedMetal === metal;
-          return (
-            <button
-              key={metal}
-              onClick={() => handleSelectMetal(metal)}
-              className={`group text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-alabaster-100 border-bronze-400 shadow-xs'
-                  : 'bg-white border-alabaster-300/80 hover:border-bronze-300 hover:bg-alabaster-50'
-              }`}
-            >
-              <div className={`h-2.5 w-full rounded-md mb-2 ${item.swatchClass}`} />
-              <div className="text-xs font-semibold text-obsidian-950 leading-tight">
-                {item.tag}
-              </div>
-              <div className="text-[10px] font-mono text-obsidian-500 mt-0.5">
-                {metal === 'silver' ? '1000g' : '10g'}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Signature Dark Espresso Bottom Anchor Bar */}
-      <div className="mt-4 rounded-2xl bg-obsidian-950 text-alabaster-100 px-4 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-obsidian-800 flex items-center justify-center text-bronze-300 shrink-0">
-            <Layers className="w-4 h-4" />
+    <div className="bento-card rounded-3xl p-4 sm:p-5 h-full flex flex-col justify-between relative overflow-hidden">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-cobalt-50 border border-cobalt-200/80 text-cobalt-600 flex items-center justify-center">
+            <Box className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-wider text-obsidian-400">
-              Interactive 360° Inspect
+            <div className="font-display text-sm font-bold text-navy-950 leading-tight">
+              {info.title}
             </div>
-            <div className="text-xs font-mono text-alabaster-100 tracking-wide">
-              {currentMeta.code}
-            </div>
+            <div className="text-[11px] text-navy-500">{info.spec}</div>
           </div>
         </div>
 
         <button
           onClick={() => setIsRotating(!isRotating)}
           title="Toggle 3D Auto-Rotation"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-bronze-200 text-[11px] font-mono transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-glacier-100 hover:bg-cobalt-50 border border-glacier-300/80 text-navy-700 hover:text-cobalt-700 text-[11px] font-mono font-medium transition-colors cursor-pointer"
         >
           <Rotate3d className="w-3.5 h-3.5" />
-          <span>{isRotating ? 'Spinning' : 'Static'}</span>
+          <span>{isRotating ? '360°' : 'Paused'}</span>
         </button>
+      </div>
+
+      {/* Deep Midnight Sapphire WebGL Stage */}
+      <div className="w-full h-72 sm:h-[310px] rounded-2xl bg-gradient-to-br from-[#0b172c] via-[#112344] to-[#081224] border border-navy-800/50 cursor-grab active:cursor-grabbing relative flex items-center justify-center overflow-hidden shadow-inner">
+        <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-cobalt-400/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 right-6 w-40 h-24 rounded-full bg-gold-400/15 blur-2xl pointer-events-none" />
+
+        {/* Dedicated WebGL mount div with ZERO React children */}
+        <div ref={mountRef} className="w-full h-full absolute inset-0 overflow-hidden" />
+
+        {!isLoaded && (
+          <div className="flex flex-col items-center gap-2 text-glacier-200 text-xs pointer-events-none z-10">
+            <Sparkles className="w-5 h-5 text-cobalt-400 animate-spin" />
+            <span>Rendering 3D Specimen...</span>
+          </div>
+        )}
+
+        <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-navy-950/75 backdrop-blur-md border border-white/10 text-[10px] font-mono text-glacier-200 pointer-events-none">
+          Drag to rotate specimen
+        </div>
+      </div>
+
+      {/* Bottom Cobalt Segmented Switcher */}
+      <div className="grid grid-cols-3 gap-1.5 bg-glacier-100 p-1 rounded-xl border border-glacier-300/70 mt-3.5">
+        {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metal) => {
+          const isActive = selectedMetal === metal;
+          return (
+            <button
+              key={metal}
+              onClick={() => handleSelectMetal(metal)}
+              className={`py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-cobalt-600 text-white shadow-sm'
+                  : 'text-navy-600 hover:text-navy-950 hover:bg-white/70'
+              }`}
+            >
+              {SPECIMEN_INFO[metal].label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -18,25 +18,25 @@ export function Button({
 }: ButtonProps) {
   const variantStyles = {
     primary:
-      'bg-obsidian-950 text-alabaster-50 hover:bg-obsidian-800 active:bg-obsidian-950 disabled:bg-alabaster-300 disabled:text-obsidian-400 shadow-sm',
+      'bg-navy-950 text-white hover:bg-navy-850 active:bg-navy-950 disabled:bg-glacier-200 disabled:text-navy-400 shadow-sm',
     secondary:
-      'bg-bronze-500 text-white hover:bg-bronze-600 active:bg-bronze-700 disabled:bg-alabaster-300 disabled:text-obsidian-400 shadow-sm',
+      'bg-cobalt-600 text-white hover:bg-cobalt-700 active:bg-cobalt-700 disabled:bg-glacier-200 disabled:text-navy-400 shadow-sm',
     outline:
-      'border border-alabaster-300 text-obsidian-900 bg-white hover:bg-alabaster-100 hover:border-bronze-300 disabled:bg-alabaster-100 disabled:text-obsidian-400 disabled:border-alabaster-200',
+      'border border-glacier-300 text-navy-900 bg-white/90 hover:bg-white hover:border-cobalt-400 disabled:bg-glacier-100 disabled:text-navy-400',
     ghost:
-      'text-obsidian-600 hover:bg-alabaster-200/70 hover:text-obsidian-950 disabled:text-obsidian-400',
+      'text-navy-600 hover:bg-glacier-200/70 hover:text-navy-950 disabled:text-navy-400',
   };
 
   const sizeStyles = {
     sm: 'text-xs px-3.5 py-2 rounded-xl font-medium',
-    md: 'text-sm px-5 py-2.5 rounded-xl font-medium',
-    lg: 'text-sm px-6 py-3 rounded-2xl font-semibold',
+    md: 'text-sm px-4 py-2.5 rounded-xl font-medium',
+    lg: 'text-sm px-6 py-3 rounded-xl font-semibold',
   };
 
   return (
     <button
       className={twMerge(
-        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-bronze-400/50 focus:ring-offset-1',
+        'inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-cobalt-500/40 focus:ring-offset-1',
         variantStyles[variant],
         sizeStyles[size],
         className
