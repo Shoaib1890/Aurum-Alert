@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { BullionNewsItem, BullionNewsFeed, NewsCategory } from './types';
 
 const NEWS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes server-side cache
@@ -82,10 +83,11 @@ function parseRssXml(xml: string): BullionNewsItem[] {
       ? new Date().toISOString()
       : parsedDate.toISOString();
 
-    const id = Buffer.from(`${cleanTitle.slice(0, 60)}_${source}`)
-      .toString('base64')
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .slice(0, 20);
+    const id = crypto
+      .createHash('sha256')
+      .update(`${link}|${cleanTitle}|${source}`)
+      .digest('hex')
+      .slice(0, 16);
 
     items.push({
       id,

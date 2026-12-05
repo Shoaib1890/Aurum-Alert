@@ -143,11 +143,11 @@ export function BullionNewsPanel({
           </div>
         ) : (
           <div className="divide-y divide-pine-900/10 rounded-2xl bg-sage-50/75 border border-sage-300/80 overflow-hidden">
-            {items.slice(0, 3).map((item) => {
+            {items.slice(0, 3).map((item, idx) => {
               const badge = getCategoryBadge(item.category);
               return (
                 <a
-                  key={item.id}
+                  key={`${item.id}-${idx}`}
                   href={item.link}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -295,11 +295,11 @@ export function BullionNewsPanel({
 
           {/* Remaining Headlines Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {restStories.map((item) => {
+            {restStories.map((item, idx) => {
               const badge = getCategoryBadge(item.category);
               return (
                 <a
-                  key={item.id}
+                  key={`${item.id}-${idx}`}
                   href={item.link}
                   target="_blank"
                   rel="noopener noreferrer"
