@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17332A" />
+      <stop offset="100%" stop-color="#0B1713" />
+    </linearGradient>
+    <linearGradient id="goldTop" x1="16" y1="22" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5D6" />
+      <stop offset="50%" stop-color="#F6D178" />
+      <stop offset="100%" stop-color="#CFA044" />
+    </linearGradient>
+    <linearGradient id="goldFront" x1="12" y1="34" x2="52" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5B84B" />
+      <stop offset="100%" stop-color="#9A6F1F" />
+    </linearGradient>
+    <linearGradient id="goldSide" x1="42" y1="26" x2="54" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C89835" />
+      <stop offset="100%" stop-color="#785313" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Evergreen Pine Rounded Tile -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="#D9B972" stroke-opacity="0.35" stroke-width="2" />
+
+  <!-- Subtle Glow Behind Ingot -->
+  <ellipse cx="32" cy="36" rx="20" ry="12" fill="#F6D178" fill-opacity="0.14" />
+
+  <!-- Trapezoidal Gold Bullion Ingot (Top Face) -->
+  <path d="M19 25.5L45 25.5L51 35.5L13 35.5Z" fill="url(#goldTop)" />
+
+  <!-- Front Bevel Face -->
+  <path d="M13 35.5L51 35.5L54 45.5L10 45.5Z" fill="url(#goldFront)" />
+
+  <!-- Inner Hallmark Shine Line -->
+  <path d="M22.5 29.5H41.5" stroke="#8C6218" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Crisp Star Sparkle Glint Above Bar -->
+  <path d="M46 13L47.6 17.4L52 19L47.6 20.6L46 25L44.4 20.6L40 19L44.4 17.4L46 13Z" fill="#FFF4CC" />
+</svg>
