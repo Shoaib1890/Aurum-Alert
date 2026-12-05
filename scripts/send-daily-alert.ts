@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { goldApiProvider } from '../src/lib/bullion/providers/goldapi';
+import { bullionNewsService } from '../src/lib/news/service';
 import { telegramService } from '../src/lib/telegram/service';
 
 // In local execution, load .env.local if present
@@ -68,11 +69,19 @@ async function main() {
     console.log(`✓ Telegram credentials detected. Target Chat IDs (${targetChatIds.length}): ${maskedChats}`);
   }
 
-  // Step 3: Dispatch message
-  console.log('\n[3/3] Executing Telegram notification dispatch...');
+  // Step 3: Fetch top bullion headlines (non-blocking) & dispatch message
+  console.log('\n[3/3] Fetching top bullion headlines & executing Telegram dispatch...');
+  const newsFeed = await bullionNewsService
+    .getLatestNews({ limit: 5 })
+    .catch(() => ({ items: [] }));
+  if (newsFeed.items.length > 0) {
+    console.log(`✓ Attached ${newsFeed.items.length} live bullion headlines.`);
+  }
+
   const result = await telegramService.sendDailyAlert(overview, {
     force: isForce,
     dryRun: isDryRun,
+    news: newsFeed.items,
   });
 
   if (result.status === 'dry_run') {

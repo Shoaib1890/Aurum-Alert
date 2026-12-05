@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { HistoricalChart } from '@/components/dashboard/HistoricalChart';
 import { BullionVaultCanvas } from '@/components/3d/BullionVaultCanvas';
 import { BullionCalculator } from '@/components/dashboard/BullionCalculator';
+import { BullionNewsPanel } from '@/components/dashboard/BullionNewsPanel';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { INITIAL_EMPTY_RATES, DEFAULT_NOTIFICATION_CONFIG } from '@/lib/constants';
 import { BullionOverview, MetalType } from '@/types/bullion';
@@ -17,6 +18,7 @@ import {
   LayoutDashboard,
   Box,
   Calculator,
+  Newspaper,
   Send,
   Coins,
   RefreshCw,
@@ -29,7 +31,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 
-type WorkspaceView = 'desk' | 'vault' | 'calculator' | 'telegram';
+type WorkspaceView = 'desk' | 'vault' | 'calculator' | 'news' | 'telegram';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceView;
@@ -42,6 +44,12 @@ const NAV_ITEMS: Array<{
     label: 'Market Desk',
     shortLabel: 'Desk',
     icon: <LayoutDashboard className="w-4 h-4" />,
+  },
+  {
+    id: 'news',
+    label: 'Market News',
+    shortLabel: 'News',
+    icon: <Newspaper className="w-4 h-4" />,
   },
   {
     id: 'vault',
@@ -223,6 +231,11 @@ export default function DashboardPage() {
                       7 AM
                     </span>
                   )}
+                  {item.id === 'news' && (
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-gold-300/20 text-gold-200">
+                      LIVE
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -380,6 +393,8 @@ export default function DashboardPage() {
             <span className="text-jade-700 font-semibold uppercase tracking-wider">
               {activeView === 'desk'
                 ? 'Market Desk'
+                : activeView === 'news'
+                ? 'Market News'
                 : activeView === 'vault'
                 ? '3D Assay Vault'
                 : activeView === 'calculator'
@@ -578,6 +593,12 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
+                {/* Live Bullion News Wire (Top 3 headlines on Market Desk) */}
+                <BullionNewsPanel
+                  compact
+                  onViewAll={() => setActiveView('news')}
+                />
+
                 {/* Compact Market Telemetry Row */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-pine-900/12 text-xs">
                   <div>
@@ -768,7 +789,16 @@ export default function DashboardPage() {
           )}
 
           {/* =============================================================== */}
-          {/* VIEW 4: TELEGRAM DESK (07:00 AM IST Broadcast + Phone Mockup)   */}
+          {/* VIEW 4: MARKET NEWS (Live Gold & Silver Newsroom)               */}
+          {/* =============================================================== */}
+          {activeView === 'news' && (
+            <div className="py-1">
+              <BullionNewsPanel />
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* VIEW 5: TELEGRAM DESK (07:00 AM IST Broadcast + Phone Mockup)   */}
           {/* =============================================================== */}
           {activeView === 'telegram' && (
             <div className="py-2">

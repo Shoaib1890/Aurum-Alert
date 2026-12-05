@@ -1,4 +1,5 @@
 import { BullionOverview } from '@/types/bullion';
+import { BullionNewsItem } from '@/lib/news/types';
 import {
   TelegramSendMessagePayload,
   TelegramApiResponse,
@@ -50,9 +51,25 @@ export class TelegramNotificationService {
   }
 
   /**
-   * Generates the formatted message body strictly according to Aurum Alert standard
+   * Sanitizes external news headlines so special characters never break Telegram Markdown parsing
    */
-  public formatMessageBody(overview: BullionOverview): string {
+  private sanitizeMarkdownText(text: string, maxLen: number = 96): string {
+    const cleaned = text
+      .replace(/[*_`[\]]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (cleaned.length <= maxLen) return cleaned;
+    return `${cleaned.slice(0, maxLen - 1).trim()}…`;
+  }
+
+  /**
+   * Generates the formatted message body strictly according to Aurum Alert standard,
+   * optionally including top live Gold & Silver headlines.
+   */
+  public formatMessageBody(
+    overview: BullionOverview,
+    news: BullionNewsItem[] = []
+  ): string {
     const today = new Date();
     const formattedDate = new Intl.DateTimeFormat('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -67,6 +84,27 @@ export class TelegramNotificationService {
 
     const goldChangeStr = `${formatChangeDelta(gold24k.changeAmount)} (${formatPercentage(gold24k.changePercentage)})`;
     const silverChangeStr = `${formatChangeDelta(silver.changeAmount)} (${formatPercentage(silver.changePercentage)})`;
+
+    // Pick up to 2 headlines from distinct sources so no single publisher repeats in the alert
+    const topHeadlines: BullionNewsItem[] = [];
+    const usedSources = new Set<string>();
+    for (const item of news) {
+      const srcKey = item.source.toLowerCase();
+      if (usedSources.has(srcKey)) continue;
+      usedSources.add(srcKey);
+      topHeadlines.push(item);
+      if (topHeadlines.length >= 2) break;
+    }
+
+    const newsBlock =
+      topHeadlines.length > 0
+        ? `\n📰 *TOP BULLION NEWS*\n${topHeadlines
+            .map(
+              (item) =>
+                `• ${this.sanitizeMarkdownText(item.title)} — _${this.sanitizeMarkdownText(item.source, 28)}_`
+            )
+            .join('\n')}\n`
+        : '';
 
     return `Good Morning! ☀️
 
@@ -84,7 +122,7 @@ export class TelegramNotificationService {
 📊 *DAILY MARKET MOVEMENT*
 • Gold: ${goldChangeStr}
 • Silver: ${silverChangeStr}
-
+${newsBlock}
 📌 Source: GoldAPI.io
 International Spot Prices converted to INR.
 These are not official IBJA domestic retail rates.
@@ -111,7 +149,7 @@ Have a great day!`;
    */
   public async sendDailyAlert(
     overview: BullionOverview,
-    options: { force?: boolean; dryRun?: boolean } = {}
+    options: { force?: boolean; dryRun?: boolean; news?: BullionNewsItem[] } = {}
   ): Promise<{
     success: boolean;
     status: 'sent' | 'skipped_duplicate' | 'failed' | 'dry_run';
@@ -136,7 +174,7 @@ Have a great day!`;
       };
     }
 
-    const messageBody = this.formatMessageBody(overview);
+    const messageBody = this.formatMessageBody(overview, options.news);
 
     if (options.dryRun) {
       console.log('[Telegram Notification] DRY RUN ONLY — Message was not sent:');

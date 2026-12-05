@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { goldApiProvider } from '@/lib/bullion/providers/goldapi';
+import { bullionNewsService } from '@/lib/news/service';
 import { telegramService } from '@/lib/telegram/service';
 
 /**
@@ -39,7 +40,13 @@ async function handleDispatch(request: NextRequest) {
     const force = request.nextUrl.searchParams.get('force') === 'true';
     const dryRun = request.nextUrl.searchParams.get('dry_run') === 'true';
 
-    const overview = await goldApiProvider.getBullionPrices(false);
+    const [overview, newsFeed] = await Promise.all([
+      goldApiProvider.getBullionPrices(false),
+      bullionNewsService
+        .getLatestNews({ limit: 5 })
+        .catch(() => ({ items: [] })),
+    ]);
+
     if (!overview.hasData) {
       return NextResponse.json(
         {
@@ -53,6 +60,7 @@ async function handleDispatch(request: NextRequest) {
     const result = await telegramService.sendDailyAlert(overview, {
       force,
       dryRun,
+      news: newsFeed.items,
     });
 
     return NextResponse.json(

@@ -108,6 +108,12 @@ export function NotificationSettings({ config: _config }: NotificationSettingsPr
                   <p>• Silver: +₹1,829 (+1.43%)</p>
                 </div>
 
+                <div className="mt-2 space-y-0.5">
+                  <p className="text-gold-200 font-semibold">📰 TOP BULLION NEWS</p>
+                  <p>• Live Gold &amp; RBI market headline — Reuters</p>
+                  <p>• India 24K/22K &amp; Silver spot outlook — Livemint</p>
+                </div>
+
                 <div className="mt-2.5 pt-2 border-t border-sage-200/10 text-[10px] text-sage-300/75">
                   <p>📌 Source: GoldAPI.io · International Spot INR</p>
                 </div>

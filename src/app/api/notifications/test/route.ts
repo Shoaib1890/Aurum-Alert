@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { goldApiProvider } from '@/lib/bullion/providers/goldapi';
+import { bullionNewsService } from '@/lib/news/service';
 import { telegramService } from '@/lib/telegram/service';
 
 /**
@@ -23,8 +24,14 @@ export async function POST() {
       );
     }
 
-    // Fetch latest rates
-    const overview = await goldApiProvider.getBullionPrices(false);
+    // Fetch latest rates and top bullion headlines in parallel (news never blocks prices)
+    const [overview, newsFeed] = await Promise.all([
+      goldApiProvider.getBullionPrices(false),
+      bullionNewsService
+        .getLatestNews({ limit: 5 })
+        .catch(() => ({ items: [] })),
+    ]);
+
     if (!overview.hasData) {
       return NextResponse.json(
         {
@@ -36,7 +43,10 @@ export async function POST() {
     }
 
     // Force send test alert (bypasses date deduplication for testing)
-    const result = await telegramService.sendDailyAlert(overview, { force: true });
+    const result = await telegramService.sendDailyAlert(overview, {
+      force: true,
+      news: newsFeed.items,
+    });
 
     if (!result.success) {
       return NextResponse.json(
