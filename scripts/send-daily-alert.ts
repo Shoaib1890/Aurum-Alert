@@ -72,7 +72,7 @@ async function main() {
   // Step 3: Fetch top bullion headlines (non-blocking) & dispatch message
   console.log('\n[3/3] Fetching top bullion headlines & executing Telegram dispatch...');
   const newsFeed = await bullionNewsService
-    .getLatestNews({ limit: 5 })
+    .getLatestNews({ limit: 10 })
     .catch(() => ({ items: [] }));
   if (newsFeed.items.length > 0) {
     console.log(`✓ Attached ${newsFeed.items.length} live bullion headlines.`);

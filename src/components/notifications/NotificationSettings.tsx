@@ -85,42 +85,33 @@ export function NotificationSettings({ config: _config }: NotificationSettingsPr
 
               {/* Realistic Telegram Message Bubble */}
               <div className="rounded-2xl rounded-tl-sm bg-pine-850/95 border border-sage-200/15 p-4 font-mono text-[11px] text-sage-100 leading-relaxed shadow-md">
-                <p className="text-sage-50">Good Morning! ☀️</p>
-                <p className="text-gold-200 font-bold mt-1.5">
-                  🔔 AURUM ALERT – DAILY BULLION UPDATE
-                </p>
-                <p className="text-sage-300/80 mt-1">📅 Date: Today (IST)</p>
+                <p className="text-sage-50 font-semibold">Good Morning — Today</p>
+
+                <div className="mt-3 space-y-0.5">
+                  <p className="text-gold-200 font-semibold">Gold (10g)</p>
+                  <p>24K: ₹1,13,392 (+₹1,869 / +1.68%)</p>
+                  <p>22K: ₹1,03,943 (+₹1,713 / +1.68%)</p>
+                </div>
 
                 <div className="mt-2.5 space-y-0.5">
-                  <p className="text-gold-200 font-semibold">🥇 GOLD PRICES</p>
-                  <p>• 24K Gold (10g): ₹1,08,067</p>
-                  <p>• 22K Gold (10g): ₹99,061</p>
+                  <p className="text-sage-50 font-semibold">Silver (1kg)</p>
+                  <p>999: ₹1,38,306 (+₹1,244 / +0.91%)</p>
                 </div>
 
-                <div className="mt-2 space-y-0.5">
-                  <p className="text-sage-50 font-semibold">🥈 SILVER PRICES</p>
-                  <p>• Silver (1kg): ₹1,29,365</p>
+                <div className="mt-2.5 space-y-1">
+                  <p className="text-gold-200 font-semibold">Top News</p>
+                  <p className="text-sage-200">
+                    • Gold price drop draws Indian buyers back as markets eye global cues —{' '}
+                    <span className="italic text-sage-300">Reuters</span>
+                  </p>
+                  <p className="text-sage-200">
+                    • Silver rallies on industrial demand and firm global spot trend —{' '}
+                    <span className="italic text-sage-300">Livemint</span>
+                  </p>
                 </div>
 
-                <div className="mt-2 space-y-0.5">
-                  <p className="text-emerald-300 font-semibold">📊 DAILY MARKET MOVEMENT</p>
-                  <p>• Gold: +₹402 (+0.37%)</p>
-                  <p>• Silver: +₹1,829 (+1.43%)</p>
-                </div>
-
-                <div className="mt-2 space-y-0.5">
-                  <p className="text-gold-200 font-semibold">📰 TOP BULLION NEWS</p>
-                  <p>• Live Gold &amp; RBI market headline — Reuters</p>
-                  <p>• India 24K/22K &amp; Silver spot outlook — Livemint</p>
-                </div>
-
-                <div className="mt-2.5 pt-2 border-t border-sage-200/10 text-[10px] text-sage-300/75">
-                  <p>📌 Source: GoldAPI.io · International Spot INR</p>
-                </div>
-
-                <div className="mt-2 flex items-center justify-between text-[10px] text-sage-400">
-                  <span>Have a great day!</span>
-                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                <div className="mt-3 flex items-center justify-end text-[10px] text-emerald-300">
+                  <span className="inline-flex items-center gap-1">
                     07:00 <CheckCheck className="w-3.5 h-3.5" />
                   </span>
                 </div>

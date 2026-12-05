@@ -28,7 +28,7 @@ export async function POST() {
     const [overview, newsFeed] = await Promise.all([
       goldApiProvider.getBullionPrices(false),
       bullionNewsService
-        .getLatestNews({ limit: 5 })
+        .getLatestNews({ limit: 10 })
         .catch(() => ({ items: [] })),
     ]);
 

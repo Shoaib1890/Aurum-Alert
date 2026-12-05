@@ -51,20 +51,19 @@ export class TelegramNotificationService {
   }
 
   /**
-   * Sanitizes external news headlines so special characters never break Telegram Markdown parsing
+   * Sanitizes external news headlines so special characters never break Telegram Markdown parsing,
+   * while preserving the full headline without cutting it off.
    */
-  private sanitizeMarkdownText(text: string, maxLen: number = 96): string {
-    const cleaned = text
+  private sanitizeMarkdownText(text: string): string {
+    return text
       .replace(/[*_`[\]]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    if (cleaned.length <= maxLen) return cleaned;
-    return `${cleaned.slice(0, maxLen - 1).trim()}…`;
   }
 
   /**
-   * Generates the formatted message body strictly according to Aurum Alert standard,
-   * optionally including top live Gold & Silver headlines.
+   * Generates a clean, scannable daily bullion update focused strictly on
+   * Gold/Silver prices, hikes/drops, and full top headlines.
    */
   public formatMessageBody(
     overview: BullionOverview,
@@ -82,13 +81,20 @@ export class TelegramNotificationService {
     const gold22k = overview.rates.gold_22k;
     const silver = overview.rates.silver;
 
-    const goldChangeStr = `${formatChangeDelta(gold24k.changeAmount)} (${formatPercentage(gold24k.changePercentage)})`;
-    const silverChangeStr = `${formatChangeDelta(silver.changeAmount)} (${formatPercentage(silver.changePercentage)})`;
+    const g24Move = `${formatChangeDelta(gold24k.changeAmount)} / ${formatPercentage(gold24k.changePercentage)}`;
+    const g22Move = `${formatChangeDelta(gold22k.changeAmount)} / ${formatPercentage(gold22k.changePercentage)}`;
+    const silverMove = `${formatChangeDelta(silver.changeAmount)} / ${formatPercentage(silver.changePercentage)}`;
 
-    // Pick up to 2 headlines from distinct sources so no single publisher repeats in the alert
+    // Prefer complete (non-truncated) headlines from distinct publishers
+    const isTruncated = (t: string) => /(\.\.\.|…)\s*$/.test(t.trim());
+    const orderedNews = [
+      ...news.filter((item) => !isTruncated(item.title)),
+      ...news.filter((item) => isTruncated(item.title)),
+    ];
+
     const topHeadlines: BullionNewsItem[] = [];
     const usedSources = new Set<string>();
-    for (const item of news) {
+    for (const item of orderedNews) {
       const srcKey = item.source.toLowerCase();
       if (usedSources.has(srcKey)) continue;
       usedSources.add(srcKey);
@@ -98,36 +104,22 @@ export class TelegramNotificationService {
 
     const newsBlock =
       topHeadlines.length > 0
-        ? `\n📰 *TOP BULLION NEWS*\n${topHeadlines
+        ? `\n\n*Top News*\n${topHeadlines
             .map(
               (item) =>
-                `• ${this.sanitizeMarkdownText(item.title)} — _${this.sanitizeMarkdownText(item.source, 28)}_`
+                `• ${this.sanitizeMarkdownText(item.title)} — _${this.sanitizeMarkdownText(item.source)}_`
             )
-            .join('\n')}\n`
+            .join('\n')}`
         : '';
 
-    return `Good Morning! ☀️
+    return `Good Morning — ${formattedDate}
 
-🔔 *AURUM ALERT – DAILY BULLION UPDATE*
+*Gold (10g)*
+24K: ${formatINR(gold24k.price)} (${g24Move})
+22K: ${formatINR(gold22k.price)} (${g22Move})
 
-📅 Date: ${formattedDate}
-
-🥇 *GOLD PRICES*
-• 24K Gold (10g): ${formatINR(gold24k.price)}
-• 22K Gold (10g): ${formatINR(gold22k.price)}
-
-🥈 *SILVER PRICES*
-• Silver (1kg): ${formatINR(silver.price)}
-
-📊 *DAILY MARKET MOVEMENT*
-• Gold: ${goldChangeStr}
-• Silver: ${silverChangeStr}
-${newsBlock}
-📌 Source: GoldAPI.io
-International Spot Prices converted to INR.
-These are not official IBJA domestic retail rates.
-
-Have a great day!`;
+*Silver (1kg)*
+999: ${formatINR(silver.price)} (${silverMove})${newsBlock}`;
   }
 
   /**
