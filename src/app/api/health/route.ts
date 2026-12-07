@@ -31,7 +31,10 @@ export async function GET() {
     timezone: 'Asia/Kolkata (IST)',
     scheduledAlertTime: '07:00 AM IST',
     services: {
-      goldApi: isGoldApiConfigured ? 'configured' : 'unconfigured (Set GOLDAPI_API_KEY in .env.local)',
+      goldApi: isGoldApiConfigured
+        ? 'configured (Tier-1 Primary, auto-failover to COMEX & Gold-API)'
+        : 'unconfigured (Using Unlimited Tier-2 COMEX Live)',
+      failoverChain: 'GoldAPI.io -> COMEX Live (GC=F/SI=F + INR=X) -> gold-api.com',
       storage: process.env.VERCEL ? 'vercel_tmp (/tmp/aurum-alert)' : 'local_file (.data/bullion_snapshots.json)',
       supabase: isSupabaseConfigured ? 'configured' : 'deferred (free tier optional)',
       telegram: isTelegramConfigured ? 'configured' : 'unconfigured (Set TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID)',

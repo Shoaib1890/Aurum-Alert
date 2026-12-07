@@ -307,11 +307,11 @@ export default function DashboardPage() {
         {/* Bottom Sidebar Telemetry + Sync Action */}
         <div className="p-4 m-4 mt-0 rounded-2xl bg-sage-50/[0.05] border border-sage-200/10 space-y-3">
           <div className="flex items-center justify-between text-[10px] font-mono text-sage-300">
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              GoldAPI.io Spot
+            <span className="flex items-center gap-1.5 truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+              <span className="truncate">{overview.providerName || 'Live Spot'}</span>
             </span>
-            <span className="text-sage-400">
+            <span className="text-sage-400 shrink-0">
               {overview.cacheInfo?.isCached
                 ? `${Math.floor(overview.cacheInfo.cacheAgeSeconds / 60)}m cache`
                 : 'Live'}
@@ -602,8 +602,10 @@ export default function DashboardPage() {
                 {/* Compact Market Telemetry Row */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-pine-900/12 text-xs">
                   <div>
-                    <div className="text-[10px] font-mono uppercase text-pine-500">Source Feed</div>
-                    <div className="font-semibold text-pine-950 mt-0.5">GoldAPI.io Spot</div>
+                    <div className="text-[10px] font-mono uppercase text-pine-500">Active Feed</div>
+                    <div className="font-semibold text-pine-950 mt-0.5 truncate">
+                      {overview.providerName || 'Live Bullion Feed'}
+                    </div>
                   </div>
                   <div>
                     <div className="text-[10px] font-mono uppercase text-pine-500">Gold / Silver</div>
@@ -812,7 +814,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-3.5 h-3.5 text-jade-600 shrink-0" />
             <span>
-              International wholesale spot prices in INR via <strong>GoldAPI.io</strong> (Ex-Customs &amp; GST) — not official IBJA domestic retail rates.
+              International wholesale spot prices in INR via <strong>{overview.providerName || 'Live Market Feeds'}</strong> (Ex-Customs &amp; GST) — not official IBJA domestic retail rates.
             </span>
           </div>
           <span className="font-mono text-[10px] text-pine-500 shrink-0">

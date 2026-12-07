@@ -4,7 +4,9 @@ import { BullionOverview, HistoricalDataPoint, MetalType } from '@/types/bullion
 import { BullionStorage, BullionSnapshot } from './types';
 import { formatISTDate } from '@/lib/utils/formatters';
 
-const STORAGE_DIR = path.join(process.cwd(), '.data');
+const STORAGE_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'aurum-alert')
+  : path.join(process.cwd(), '.data');
 const STORAGE_FILE = path.join(STORAGE_DIR, 'bullion_snapshots.json');
 
 export class LocalFileBullionStorage implements BullionStorage {
