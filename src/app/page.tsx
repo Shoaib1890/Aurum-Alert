@@ -847,7 +847,10 @@ export default function DashboardPage() {
           {/* =============================================================== */}
           {activeView === 'telegram' && (
             <div className="py-2">
-              <NotificationSettings config={DEFAULT_NOTIFICATION_CONFIG} />
+              <NotificationSettings
+                config={DEFAULT_NOTIFICATION_CONFIG}
+                overview={overview}
+              />
             </div>
           )}
         </main>

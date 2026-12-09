@@ -12,13 +12,15 @@
 ## Key Features
 
 - **Resilient 3-Tier Market Data Waterfall:** `GoldAPI.io` primary (with 30-min global edge cache + 6-hour quota circuit breaker) → automatic failover to unlimited free **COMEX Live (`GC=F` / `SI=F` + `INR=X`)** → backup **`api.gold-api.com` + `open.er-api.com`**. Never fabricates fake prices.
-- **Exact 07:00 AM IST Telegram Multi-Chat Broadcast:** Bearer `CRON_SECRET`-authenticated serverless webhook (`/api/notifications/dispatch`) triggered by `cron-job.org` in `Asia/Kolkata` timezone, fanning out in parallel (`Promise.all`) to both personal DM and Telegram groups with full un-truncated top bullion headlines.
+- **Exact 07:00 AM IST Telegram Multi-Chat Broadcast & Interactive Bot:** Bearer `CRON_SECRET`-authenticated serverless webhook (`/api/notifications/dispatch`) triggered by `cron-job.org` in `Asia/Kolkata` timezone, plus a two-way Telegram Bot webhook (`/api/telegram/webhook`) supporting `/gold`, `/silver`, `/rates`, `/news`, `/calc 10g 22k 12%`, `/alert`, `/alerts`, and `/delalert` in both DMs and group chats.
+- **Custom Price-Target Alerts:** Set buy/sell thresholds (e.g., *24K drops below ₹1,10,000*) from the web dashboard or Telegram chat, backed by pluggable **Upstash Redis REST** persistence (with automatic local-file fallback) and evaluated via `/api/alerts/check`.
 - **Real Historical Candles (`7D / 1M / 3M / 1Y`):** Interactive Recharts area curves powered by real historical COMEX + `USD/INR` sessions.
 - **Procedural 3D WebGL Assay Vault:** Interactive 360° draggable gold/silver ingot built procedurally in **Three.js** (`ExtrudeGeometry` + dynamic `CanvasTexture` hallmarks — **0 KB** external `.glb` downloads).
 - **Valuation Studio & India Retail Bill Estimator:** Converts across grams, tola (`11.6638g`), troy ounces (`31.1035g`), and kilograms, with a toggleable **India Retail Bill** breakdown (making charges slider, optional customs/landing spread, and automatic 3% GST).
 - **My Vault (Personal Holdings & Live P&L):** Privacy-first browser-stored bullion portfolio computing real-time worth and unrealized Profit/Loss (`₹` and `%`).
 - **Live Bullion Newsroom:** Free India-focused RSS news aggregator (`Gold`, `Silver`, `All`) with 15-minute server-side caching and SHA-256 deduplication.
 - **Shareable Daily Rate Card & Installable PWA:** One-click high-DPI (`1080×1080`) PNG rate card export for WhatsApp/Telegram + standalone Web App Manifest.
+- **Automated Quality Gate (`Vitest` + GitHub Actions CI):** Automated unit tests covering troy-ounce conversions, India retail GST math, price-target alert evaluation, Telegram command parsing, and RSS deduplication, run on every push and PR.
 
 ---
 
@@ -63,7 +65,7 @@
 | **3D & Charts** | Three.js (Procedural WebGL), Recharts |
 | **Market Data** | GoldAPI.io, COMEX (`GC=F`, `SI=F`, `INR=X`), `gold-api.com`, `open.er-api.com` |
 | **News Feed** | Google News India RSS (Server-side XML parser, SHA-256 dedup) |
-| **Automation** | Telegram Bot API, `cron-job.org` (Exact `Asia/Kolkata` schedule), Vercel |
+| **Automation & Testing** | Telegram Bot API (Webhook + Cron), Upstash Redis REST, `cron-job.org`, Vitest, GitHub Actions CI, Vercel |
 
 ---
 
@@ -72,9 +74,25 @@
 - `GET /api/prices` — Live normalized 24K/22K Gold (`10g`) & Silver (`1kg`) INR spot rates (3-tier failover)
 - `GET /api/prices/history?metal=gold_24k&limit=30` — Real historical COMEX INR candles (`7D–1Y`)
 - `GET /api/news?category=all|gold|silver` — Cached, deduplicated Gold & Silver market headlines
+- `GET | POST | PATCH | DELETE /api/alerts` — CRUD management for custom price-target alerts (Upstash Redis / local store)
+- `GET | POST /api/alerts/check` — `CRON_SECRET`-protected evaluator that triggers Telegram alerts when targets cross
+- `POST /api/telegram/webhook` — Interactive Telegram Bot slash-command handler (`/gold`, `/silver`, `/calc`, `/news`, `/alert`)
 - `GET | POST /api/notifications/dispatch` — `Bearer CRON_SECRET`-protected daily Telegram broadcast webhook
 - `POST /api/notifications/test` — Manual live test dispatch to configured Telegram chats
 - `GET /api/health` — Runtime diagnostics & failover chain status
+
+---
+
+## Testing & Telegram Webhook Setup
+
+```bash
+# Run TypeScript check + automated Vitest suite
+npm run typecheck
+npm test
+
+# Register live Telegram Bot webhook + slash command autocomplete menu
+npx tsx scripts/setup-telegram-webhook.ts https://aurumalert.vercel.app
+```
 
 ---
 

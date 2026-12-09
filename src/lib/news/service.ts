@@ -16,7 +16,7 @@ interface CachedNews {
   timestamp: number;
 }
 
-function decodeHtmlEntities(text: string): string {
+export function decodeHtmlEntities(text: string): string {
   return text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&amp;/g, '&')
@@ -35,7 +35,7 @@ function decodeHtmlEntities(text: string): string {
     .trim();
 }
 
-function stripTrailingSource(title: string, source: string): string {
+export function stripTrailingSource(title: string, source: string): string {
   if (!source) return title;
   const suffix = ` - ${source}`;
   if (title.endsWith(suffix)) {
@@ -48,7 +48,7 @@ function stripTrailingSource(title: string, source: string): string {
   return title;
 }
 
-function classifyHeadline(title: string): NewsCategory {
+export function classifyHeadline(title: string): NewsCategory {
   const lower = title.toLowerCase();
   const hasGold = /\b(gold|xau|24k|22k|sovereign gold|sgb)\b/.test(lower);
   const hasSilver = /\b(silver|xag|chandi)\b/.test(lower);
@@ -59,7 +59,7 @@ function classifyHeadline(title: string): NewsCategory {
   return 'market';
 }
 
-function parseRssXml(xml: string): BullionNewsItem[] {
+export function parseRssXml(xml: string): BullionNewsItem[] {
   const items: BullionNewsItem[] = [];
   const itemMatches = xml.matchAll(/<item>([\s\S]*?)<\/item>/g);
 

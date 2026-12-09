@@ -1,14 +1,20 @@
 import React from 'react';
 import { Clock, Users, ShieldCheck, CheckCheck, Send } from 'lucide-react';
 import { ManualTriggerButton } from './ManualTriggerButton';
-import { NotificationScheduleConfig } from '@/types/bullion';
+import { PriceAlertsPanel } from './PriceAlertsPanel';
+import { BullionOverview, NotificationScheduleConfig } from '@/types/bullion';
 
 interface NotificationSettingsProps {
   config: NotificationScheduleConfig;
+  overview: BullionOverview;
 }
 
-export function NotificationSettings({ config: _config }: NotificationSettingsProps) {
+export function NotificationSettings({
+  config: _config,
+  overview,
+}: NotificationSettingsProps) {
   return (
+    <div className="space-y-10">
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
       {/* Left 6 Columns: Crisp Startup Pitch + Floating Feature Capsules */}
       <div className="lg:col-span-6 space-y-6">
@@ -120,6 +126,9 @@ export function NotificationSettings({ config: _config }: NotificationSettingsPr
           </div>
         </div>
       </div>
+    </div>
+
+    <PriceAlertsPanel overview={overview} />
     </div>
   );
 }

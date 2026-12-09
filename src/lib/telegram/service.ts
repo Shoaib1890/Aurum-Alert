@@ -136,6 +136,74 @@ export class TelegramNotificationService {
   }
 
   /**
+   * Sends a single Telegram message to a specific chat (DM or Group),
+   * optionally replying to a specific message ID.
+   * Automatically retries without Markdown if Telegram rejects formatting characters.
+   */
+  public async sendTextMessage(
+    chatId: string | number,
+    text: string,
+    options: { replyToMessageId?: number; parseMode?: 'Markdown' | 'plain' } = {}
+  ): Promise<{ success: boolean; messageId?: string; error?: string }> {
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    if (!botToken) {
+      return { success: false, error: 'TELEGRAM_BOT_TOKEN is not configured.' };
+    }
+
+    const endpoint = `https://api.telegram.org/bot${botToken}/sendMessage`;
+
+    const attemptSend = async (useMarkdown: boolean) => {
+      const payload: Record<string, unknown> = {
+        chat_id: chatId,
+        text,
+        disable_web_page_preview: true,
+      };
+      if (useMarkdown) {
+        payload.parse_mode = 'Markdown';
+      }
+      if (options.replyToMessageId) {
+        payload.reply_to_message_id = options.replyToMessageId;
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as TelegramApiResponse;
+      return { ok: response.ok, status: response.status, data };
+    };
+
+    try {
+      const useMarkdown = options.parseMode !== 'plain';
+      let result = await attemptSend(useMarkdown);
+
+      // If Markdown parsing fails (HTTP 400), retry cleanly as plain text
+      if (!result.ok && useMarkdown && result.status === 400) {
+        result = await attemptSend(false);
+      }
+
+      if (!result.ok) {
+        return {
+          success: false,
+          error: result.data.description || `HTTP ${result.status}`,
+        };
+      }
+
+      return {
+        success: true,
+        messageId: String(result.data.result?.message_id || 'unknown'),
+      };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Network error contacting Telegram',
+      };
+    }
+  }
+
+  /**
    * Sends the automated message via Telegram Bot API sendMessage endpoint
    * to all configured recipients (Personal DM and/or Group Chat).
    */
