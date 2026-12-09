@@ -5,6 +5,8 @@ import { HistoricalChart } from '@/components/dashboard/HistoricalChart';
 import { BullionVaultCanvas } from '@/components/3d/BullionVaultCanvas';
 import { BullionCalculator } from '@/components/dashboard/BullionCalculator';
 import { BullionNewsPanel } from '@/components/dashboard/BullionNewsPanel';
+import { MyVaultPanel } from '@/components/dashboard/MyVaultPanel';
+import { ShareRateCardButton } from '@/components/dashboard/ShareRateCardButton';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { INITIAL_EMPTY_RATES, DEFAULT_NOTIFICATION_CONFIG } from '@/lib/constants';
 import { BullionOverview, MetalType } from '@/types/bullion';
@@ -18,6 +20,7 @@ import {
   LayoutDashboard,
   Box,
   Calculator,
+  Wallet,
   Newspaper,
   Send,
   Coins,
@@ -31,7 +34,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 
-type WorkspaceView = 'desk' | 'vault' | 'calculator' | 'news' | 'telegram';
+type WorkspaceView = 'desk' | 'vault' | 'calculator' | 'portfolio' | 'news' | 'telegram';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceView;
@@ -44,6 +47,12 @@ const NAV_ITEMS: Array<{
     label: 'Market Desk',
     shortLabel: 'Desk',
     icon: <LayoutDashboard className="w-4 h-4" />,
+  },
+  {
+    id: 'portfolio',
+    label: 'My Vault (P&L)',
+    shortLabel: 'My Vault',
+    icon: <Wallet className="w-4 h-4" />,
   },
   {
     id: 'news',
@@ -88,6 +97,19 @@ export default function DashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
   const [currentTimeIST, setCurrentTimeIST] = useState<string>('');
+  const [vaultCount, setVaultCount] = useState<number>(0);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('aurum_alert_personal_vault_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setVaultCount(parsed.length);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Quick Valuation Ticket State (Right Action Panel on Market Desk)
   const [quickQty, setQuickQty] = useState<number>(10);
@@ -234,6 +256,11 @@ export default function DashboardPage() {
                   {item.id === 'news' && (
                     <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-gold-300/20 text-gold-200">
                       LIVE
+                    </span>
+                  )}
+                  {item.id === 'portfolio' && vaultCount > 0 && (
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-sage-50/15 text-sage-100">
+                      {vaultCount}
                     </span>
                   )}
                 </button>
@@ -393,6 +420,8 @@ export default function DashboardPage() {
             <span className="text-jade-700 font-semibold uppercase tracking-wider">
               {activeView === 'desk'
                 ? 'Market Desk'
+                : activeView === 'portfolio'
+                ? 'My Vault'
                 : activeView === 'news'
                 ? 'Market News'
                 : activeView === 'vault'
@@ -423,6 +452,8 @@ export default function DashboardPage() {
                   : 'Syncing...'}
               </span>
             </div>
+
+            <ShareRateCardButton overview={overview} />
 
             <button
               onClick={() => setActiveView('telegram')}
@@ -791,7 +822,19 @@ export default function DashboardPage() {
           )}
 
           {/* =============================================================== */}
-          {/* VIEW 4: MARKET NEWS (Live Gold & Silver Newsroom)               */}
+          {/* VIEW 4: MY VAULT (Personal Holdings & Live Profit/Loss)         */}
+          {/* =============================================================== */}
+          {activeView === 'portfolio' && (
+            <div className="py-1">
+              <MyVaultPanel
+                overview={overview}
+                onHoldingsCountChange={setVaultCount}
+              />
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* VIEW 5: MARKET NEWS (Live Gold & Silver Newsroom)               */}
           {/* =============================================================== */}
           {activeView === 'news' && (
             <div className="py-1">

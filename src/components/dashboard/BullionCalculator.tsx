@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Scale, Sparkles } from 'lucide-react';
+import { Scale, Sparkles, Receipt } from 'lucide-react';
 import { BullionOverview, MetalType } from '@/types/bullion';
 import { formatINR } from '@/lib/utils/formatters';
 
@@ -19,10 +19,22 @@ const PRESETS: Array<{ label: string; qty: number; unit: 'grams' | 'tola' | 'tro
   { label: '1 kg', qty: 1, unit: 'kilo' },
 ];
 
+const MAKING_PRESETS = [
+  { label: 'Coin (4%)', pct: 4 },
+  { label: 'Chain (10%)', pct: 10 },
+  { label: 'Ring / Bangle (14%)', pct: 14 },
+  { label: 'Bridal (18%)', pct: 18 },
+];
+
 export function BullionCalculator({ overview }: BullionCalculatorProps) {
   const [selectedMetal, setSelectedMetal] = useState<MetalType>('gold_24k');
   const [quantity, setQuantity] = useState<number>(10);
   const [unit, setUnit] = useState<'grams' | 'tola' | 'troy_oz' | 'kilo'>('grams');
+
+  // Tier 1.1: Spot Rate vs. India Retail Jewellery Bill Estimator
+  const [pricingMode, setPricingMode] = useState<'spot' | 'retail'>('spot');
+  const [makingChargesPct, setMakingChargesPct] = useState<number>(10);
+  const [includeCustomsPremium, setIncludeCustomsPremium] = useState<boolean>(false);
 
   const getGrams = (): number => {
     switch (unit) {
@@ -51,12 +63,26 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
   };
 
   const perGramPrice = getPerGramPrice();
-  const estimatedValue = Math.round(grams * perGramPrice);
-  const sliderMax = unit === 'kilo' ? 10 : unit === 'troy_oz' ? 50 : unit === 'tola' ? 50 : 250;
+  const baseSpotValue = grams * perGramPrice;
+
+  // India Retail Bill Math
+  const customsPremiumAmount =
+    pricingMode === 'retail' && includeCustomsPremium ? baseSpotValue * 0.06 : 0;
+  const domesticMetalValue = baseSpotValue + customsPremiumAmount;
+  const makingChargesAmount =
+    pricingMode === 'retail' ? domesticMetalValue * (makingChargesPct / 100) : 0;
+  const subtotalBeforeGst = domesticMetalValue + makingChargesAmount;
+  const gstAmount = pricingMode === 'retail' ? subtotalBeforeGst * 0.03 : 0;
+  const finalTotal = Math.round(
+    pricingMode === 'retail' ? subtotalBeforeGst + gstAmount : baseSpotValue
+  );
+
+  const sliderMax =
+    unit === 'kilo' ? 10 : unit === 'troy_oz' ? 50 : unit === 'tola' ? 50 : 250;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-      {/* Left 7 Columns: Tactile Interactive Controls directly on the Sage Canvas */}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      {/* Left 7 Columns: Tactile Interactive Controls */}
       <div className="lg:col-span-7 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -65,11 +91,11 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
               <span>Valuation Studio</span>
             </div>
             <h3 className="font-display text-2xl sm:text-3xl font-bold text-pine-950 tracking-tight mt-1">
-              Physical Bullion Calculator
+              Physical Bullion &amp; Retail Estimator
             </h3>
           </div>
 
-          {/* Sleek Metal Pills */}
+          {/* Metal Pills */}
           <div className="inline-flex items-center gap-1 bg-sage-200/75 p-1 rounded-full border border-sage-300/80 text-xs font-semibold self-start sm:self-auto">
             {([
               { id: 'gold_24k', label: '24K' },
@@ -89,6 +115,34 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Mode Switcher: Raw Spot vs. India Retail Jewellery Bill */}
+        <div className="inline-flex items-center gap-1 bg-sage-50/85 p-1 rounded-2xl border border-sage-300/80 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setPricingMode('spot')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all cursor-pointer ${
+              pricingMode === 'spot'
+                ? 'bg-pine-900 text-sage-50 shadow-xs'
+                : 'text-pine-700 hover:text-pine-950'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>Wholesale Spot</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPricingMode('retail')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all cursor-pointer ${
+              pricingMode === 'retail'
+                ? 'bg-pine-900 text-gold-200 shadow-xs'
+                : 'text-pine-700 hover:text-pine-950'
+            }`}
+          >
+            <Receipt className="w-3.5 h-3.5" />
+            <span>India Retail Bill (+Making &amp; 3% GST)</span>
+          </button>
         </div>
 
         {/* Quick-Preset Tactile Weight Chips */}
@@ -115,8 +169,8 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
           })}
         </div>
 
-        {/* Tactile Range Slider + Weight & Unit Inputs */}
-        <div className="space-y-5 pt-2">
+        {/* Weight Slider + Inputs */}
+        <div className="space-y-5 pt-1">
           <div>
             <div className="flex items-center justify-between text-xs font-mono text-pine-600 mb-2">
               <span>Slide to adjust weight</span>
@@ -167,6 +221,64 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
               </select>
             </div>
           </div>
+
+          {/* India Retail Jewellery Controls (visible in Retail Bill mode) */}
+          {pricingMode === 'retail' && (
+            <div className="rounded-2xl bg-sage-50/80 border border-sage-300/80 p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-pine-950">
+                  Jeweller Making Charges
+                </span>
+                <span className="text-xs font-mono font-bold text-jade-700">
+                  {makingChargesPct}% (+{formatINR(Math.round(makingChargesAmount))})
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min="0"
+                max="25"
+                step="1"
+                value={makingChargesPct}
+                onChange={(e) => setMakingChargesPct(parseInt(e.target.value, 10) || 0)}
+                className="w-full h-2 rounded-full appearance-none cursor-pointer bg-sage-300 accent-pine-900"
+              />
+
+              <div className="flex flex-wrap gap-1.5">
+                {MAKING_PRESETS.map((mp) => (
+                  <button
+                    key={mp.label}
+                    type="button"
+                    onClick={() => setMakingChargesPct(mp.pct)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-medium transition-all cursor-pointer ${
+                      makingChargesPct === mp.pct
+                        ? 'bg-pine-900 text-gold-200'
+                        : 'bg-sage-200/75 text-pine-700 hover:bg-sage-200'
+                    }`}
+                  >
+                    {mp.label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-center justify-between gap-3 pt-2 border-t border-sage-300/60 cursor-pointer">
+                <div>
+                  <div className="text-xs font-semibold text-pine-900">
+                    Include Est. Domestic Landing / Customs Duty (~6%)
+                  </div>
+                  <div className="text-[11px] text-pine-600">
+                    Approximates the spread between international COMEX spot and local India retail rates
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={includeCustomsPremium}
+                  onChange={(e) => setIncludeCustomsPremium(e.target.checked)}
+                  className="w-4 h-4 accent-pine-900 rounded cursor-pointer shrink-0"
+                />
+              </label>
+            </div>
+          )}
         </div>
       </div>
 
@@ -180,7 +292,7 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
             <div className="flex items-center justify-between text-xs font-mono text-sage-300">
               <span className="inline-flex items-center gap-1.5 text-gold-200">
                 <Sparkles className="w-3.5 h-3.5" />
-                Live Spot Valuation
+                {pricingMode === 'retail' ? 'Est. India Retail Bill' : 'Live Spot Valuation'}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-sage-50/10 text-sage-200">
                 {grams.toFixed(2)} g
@@ -189,12 +301,45 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
 
             <div>
               <div className="font-mono text-4xl sm:text-5xl font-bold satin-gold-text tabular-numbers tracking-tight">
-                {formatINR(estimatedValue)}
+                {formatINR(finalTotal)}
               </div>
               <p className="text-xs font-mono text-sage-300/80 mt-2">
-                Spot Base: ₹{Math.round(perGramPrice).toLocaleString('en-IN')}/gram (Ex-GST)
+                Spot Base: ₹{Math.round(perGramPrice).toLocaleString('en-IN')}/gram{' '}
+                {pricingMode === 'retail' ? '(Incl. Making & 3% GST)' : '(Ex-GST)'}
               </p>
             </div>
+
+            {/* Itemized Retail Bill Breakdown */}
+            {pricingMode === 'retail' && (
+              <div className="space-y-2 pt-4 border-t border-sage-200/15 text-xs font-mono">
+                <div className="flex items-center justify-between text-sage-300">
+                  <span>Base Metal Value</span>
+                  <span className="text-sage-100 tabular-numbers">
+                    {formatINR(Math.round(baseSpotValue))}
+                  </span>
+                </div>
+                {includeCustomsPremium && (
+                  <div className="flex items-center justify-between text-sage-300">
+                    <span>Est. Customs / Landing (6%)</span>
+                    <span className="text-sage-100 tabular-numbers">
+                      +{formatINR(Math.round(customsPremiumAmount))}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-sage-300">
+                  <span>Making Charges ({makingChargesPct}%)</span>
+                  <span className="text-sage-100 tabular-numbers">
+                    +{formatINR(Math.round(makingChargesAmount))}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sage-300">
+                  <span>Indian GST (3%)</span>
+                  <span className="text-gold-200 tabular-numbers">
+                    +{formatINR(Math.round(gstAmount))}
+                  </span>
+                </div>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-sage-200/15 flex items-center justify-between text-[11px] font-mono text-sage-300/85">
               <span className="inline-flex items-center gap-1.5">
@@ -207,7 +352,9 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
                     : 'Silver 999.0'}
                 </span>
               </span>
-              <span className="text-gold-200">Instant Math</span>
+              <span className="text-gold-200">
+                {pricingMode === 'retail' ? 'Showroom Est.' : 'Instant Spot'}
+              </span>
             </div>
           </div>
         </div>
