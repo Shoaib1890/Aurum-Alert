@@ -57,8 +57,8 @@ const SAMPLE_NEWS: BullionNewsItem[] = [
   },
 ];
 
-const VALID_P256DH = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
-const VALID_AUTH = 'tBHItJI5svbpez7KI4CCXg';
+const VALID_P256DH = 'A'.repeat(87);
+const VALID_AUTH = 'B'.repeat(22);
 
 describe('Web Push Notification System', () => {
   const originalEnv = { ...process.env };
