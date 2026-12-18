@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, Users, ShieldCheck, CheckCheck, Send } from 'lucide-react';
 import { ManualTriggerButton } from './ManualTriggerButton';
 import { PriceAlertsPanel } from './PriceAlertsPanel';
+import { WebPushSubscriptionCard } from './WebPushSubscriptionCard';
 import { BullionOverview, NotificationScheduleConfig } from '@/types/bullion';
 
 interface NotificationSettingsProps {
@@ -127,6 +128,8 @@ export function NotificationSettings({
         </div>
       </div>
     </div>
+
+    <WebPushSubscriptionCard />
 
     <PriceAlertsPanel overview={overview} />
     </div>

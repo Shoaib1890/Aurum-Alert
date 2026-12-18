@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { goldApiProvider } from '@/lib/bullion/providers/goldapi';
 import { bullionNewsService } from '@/lib/news/service';
 import { telegramService } from '@/lib/telegram/service';
+import { webPushService } from '@/lib/push/service';
+import type { PushBroadcastResult } from '@/lib/push/types';
 
 /**
  * Shared handler for GET and POST /api/notifications/dispatch
@@ -57,19 +59,54 @@ async function handleDispatch(request: NextRequest) {
       );
     }
 
-    const result = await telegramService.sendDailyAlert(overview, {
-      force,
-      dryRun,
-      news: newsFeed.items,
-    });
+    const [telegramResult, webPushResult] = await Promise.all([
+      telegramService.sendDailyAlert(overview, {
+        force,
+        dryRun,
+        news: newsFeed.items,
+      }),
+      webPushService
+        .sendDailyNewsDigest(newsFeed.items, {
+          force,
+          dryRun,
+        })
+        .catch((err: unknown): PushBroadcastResult => ({
+          success: false,
+          status: 'unconfigured',
+          notificationType: 'daily_digest',
+          storageMode: 'local_file',
+          totalSubscriptions: 0,
+          deliveredCount: 0,
+          failedCount: 0,
+          expiredRemovedCount: 0,
+          articleIds: [],
+          error: err instanceof Error ? err.message : 'Web Push dispatch error',
+        })),
+    ]);
+
+    const overallSuccess =
+      telegramResult.success ||
+      (webPushResult.success && webPushResult.status === 'sent');
 
     return NextResponse.json(
       {
-        ...result,
+        ...telegramResult,
+        webPush: {
+          success: webPushResult.success,
+          status: webPushResult.status,
+          storageMode: webPushResult.storageMode,
+          totalSubscriptions: webPushResult.totalSubscriptions,
+          deliveredCount: webPushResult.deliveredCount,
+          failedCount: webPushResult.failedCount,
+          expiredRemovedCount: webPushResult.expiredRemovedCount,
+          articleIds: webPushResult.articleIds,
+          ...(webPushResult.payload && dryRun ? { preview: webPushResult.payload } : {}),
+          ...(webPushResult.error ? { error: webPushResult.error } : {}),
+        },
         dispatchedAt: new Date().toISOString(),
         timezone: 'Asia/Kolkata (IST)',
       },
-      { status: result.success ? 200 : 502 }
+      { status: overallSuccess ? 200 : 502 }
     );
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Unknown error';

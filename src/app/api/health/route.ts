@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { webPushService } from '@/lib/push/service';
+import { pushRepository } from '@/lib/push/repository';
 
 export async function GET() {
   const isGoldApiConfigured = Boolean(
@@ -24,10 +26,17 @@ export async function GET() {
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
   );
 
+  const isWebPushConfigured = webPushService.isConfigured();
+  const aiSummarizer = process.env.GEMINI_API_KEY
+    ? 'gemini-free-tier (with extractive fallback)'
+    : process.env.GROQ_API_KEY
+    ? 'groq-free-tier (with extractive fallback)'
+    : 'extractive (zero-cost offline)';
+
   return NextResponse.json({
     status: 'ok',
-    phase: '3-telegram-group-cron',
-    app: 'Daily Bullion Alert',
+    phase: '4-web-push-notifications',
+    app: 'Daily Bullion Alert / Volta News',
     timezone: 'Asia/Kolkata (IST)',
     scheduledAlertTime: '07:00 AM IST',
     services: {
@@ -39,6 +48,10 @@ export async function GET() {
       supabase: isSupabaseConfigured ? 'configured' : 'deferred (free tier optional)',
       telegram: isTelegramConfigured ? 'configured' : 'unconfigured (Set TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID)',
       telegramGroup: isTelegramGroupConfigured ? 'configured' : 'optional (Set TELEGRAM_GROUP_CHAT_ID)',
+      webPush: isWebPushConfigured
+        ? `configured (${pushRepository.getStorageMode()})`
+        : 'unconfigured (Set NEXT_PUBLIC_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY)',
+      newsSummarizer: aiSummarizer,
       cronWebhookAuth: isCronSecretConfigured ? 'configured' : 'unconfigured (Set CRON_SECRET for cron-job.org)',
     },
     timestamp: new Date().toISOString(),

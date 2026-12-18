@@ -19,6 +19,7 @@ interface CachedNews {
 export function decodeHtmlEntities(text: string): string {
   return text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&nbsp;|&#160;/gi, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -59,6 +60,51 @@ export function classifyHeadline(title: string): NewsCategory {
   return 'market';
 }
 
+export function stripHtmlTags(html: string): string {
+  return decodeHtmlEntities(html)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function selectTopNewsStories(
+  news: BullionNewsItem[],
+  count = 2
+): BullionNewsItem[] {
+  if (news.length === 0 || count <= 0) return [];
+
+  // Prefer complete (non-truncated) headlines from distinct publishers
+  const isTruncated = (t: string) => /(\.\.\.|…)\s*$/.test(t.trim());
+  const orderedNews = [
+    ...news.filter((item) => !isTruncated(item.title)),
+    ...news.filter((item) => isTruncated(item.title)),
+  ];
+
+  const selected: BullionNewsItem[] = [];
+  const usedSources = new Set<string>();
+
+  for (const item of orderedNews) {
+    const srcKey = item.source.toLowerCase();
+    if (usedSources.has(srcKey)) continue;
+    usedSources.add(srcKey);
+    selected.push(item);
+    if (selected.length >= count) break;
+  }
+
+  // If fewer than `count` distinct publishers exist, fill from remaining stories
+  if (selected.length < count) {
+    const selectedIds = new Set(selected.map((s) => s.id));
+    for (const item of orderedNews) {
+      if (selectedIds.has(item.id)) continue;
+      selected.push(item);
+      selectedIds.add(item.id);
+      if (selected.length >= count) break;
+    }
+  }
+
+  return selected;
+}
+
 export function parseRssXml(xml: string): BullionNewsItem[] {
   const items: BullionNewsItem[] = [];
   const itemMatches = xml.matchAll(/<item>([\s\S]*?)<\/item>/g);
@@ -69,12 +115,14 @@ export function parseRssXml(xml: string): BullionNewsItem[] {
     const rawLink = block.match(/<link>([\s\S]*?)<\/link>/)?.[1];
     const rawPubDate = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1];
     const rawSource = block.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1];
+    const rawDescription = block.match(/<description>([\s\S]*?)<\/description>/)?.[1];
 
     if (!rawTitle || !rawLink) continue;
 
     const source = rawSource ? decodeHtmlEntities(rawSource) : 'Market Wire';
     const cleanTitle = stripTrailingSource(decodeHtmlEntities(rawTitle), source);
     const link = decodeHtmlEntities(rawLink);
+    const cleanDescription = rawDescription ? stripHtmlTags(rawDescription) : undefined;
 
     if (!cleanTitle || !link) continue;
 
@@ -96,6 +144,7 @@ export function parseRssXml(xml: string): BullionNewsItem[] {
       source,
       publishedAt,
       category: classifyHeadline(cleanTitle),
+      ...(cleanDescription ? { description: cleanDescription } : {}),
     });
   }
 

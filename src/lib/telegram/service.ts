@@ -1,5 +1,6 @@
 import { BullionOverview } from '@/types/bullion';
 import { BullionNewsItem } from '@/lib/news/types';
+import { selectTopNewsStories } from '@/lib/news/service';
 import {
   TelegramSendMessagePayload,
   TelegramApiResponse,
@@ -85,22 +86,7 @@ export class TelegramNotificationService {
     const g22Move = `${formatChangeDelta(gold22k.changeAmount)} / ${formatPercentage(gold22k.changePercentage)}`;
     const silverMove = `${formatChangeDelta(silver.changeAmount)} / ${formatPercentage(silver.changePercentage)}`;
 
-    // Prefer complete (non-truncated) headlines from distinct publishers
-    const isTruncated = (t: string) => /(\.\.\.|…)\s*$/.test(t.trim());
-    const orderedNews = [
-      ...news.filter((item) => !isTruncated(item.title)),
-      ...news.filter((item) => isTruncated(item.title)),
-    ];
-
-    const topHeadlines: BullionNewsItem[] = [];
-    const usedSources = new Set<string>();
-    for (const item of orderedNews) {
-      const srcKey = item.source.toLowerCase();
-      if (usedSources.has(srcKey)) continue;
-      usedSources.add(srcKey);
-      topHeadlines.push(item);
-      if (topHeadlines.length >= 2) break;
-    }
+    const topHeadlines = selectTopNewsStories(news, 2);
 
     const newsBlock =
       topHeadlines.length > 0

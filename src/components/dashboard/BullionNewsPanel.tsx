@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { BullionNewsItem, NewsCategory } from '@/lib/news/types';
+import { WebPushSubscriptionCard } from '@/components/notifications/WebPushSubscriptionCard';
 
 interface BullionNewsPanelProps {
   compact?: boolean;
@@ -199,7 +200,7 @@ export function BullionNewsPanel({
             Gold &amp; Silver Market News
           </h2>
           <p className="text-xs sm:text-sm text-pine-600 mt-1">
-            Real-time India &amp; global precious-metals coverage — top 2 stories are also included in your 07:00 AM IST Telegram alert.
+            Real-time India &amp; global precious-metals coverage — top 2 stories are delivered at 07:00 AM IST via Browser Push &amp; Telegram.
           </p>
         </div>
 
@@ -235,6 +236,9 @@ export function BullionNewsPanel({
           </button>
         </div>
       </div>
+
+      {/* Opt-In Browser Web Push Notification Controls */}
+      <WebPushSubscriptionCard compact />
 
       {/* Loading State */}
       {isLoading ? (

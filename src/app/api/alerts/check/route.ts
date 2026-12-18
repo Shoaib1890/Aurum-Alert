@@ -3,6 +3,8 @@ import { goldApiProvider } from '@/lib/bullion/providers/goldapi';
 import { priceAlertStore } from '@/lib/alerts/store';
 import { evaluateAllAlerts, formatPriceTargetHitMessage } from '@/lib/alerts/evaluator';
 import { telegramService } from '@/lib/telegram/service';
+import { bullionNewsService } from '@/lib/news/service';
+import { webPushService } from '@/lib/push/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +48,29 @@ async function handleAlertCheck(request: NextRequest) {
       }
     }
 
+    // On scheduled cron runs, also evaluate Breaking News Web Push (non-blocking)
+    let breakingNewsResult: {
+      status: string;
+      deliveredCount: number;
+      skippedReason?: string;
+      articleIds: string[];
+    } | null = null;
+
+    if (!isDashboardManualCheck && webPushService.isConfigured()) {
+      try {
+        const newsFeed = await bullionNewsService.getLatestNews({ limit: 16 });
+        const br = await webPushService.checkAndSendBreakingNews(newsFeed.items);
+        breakingNewsResult = {
+          status: br.status,
+          deliveredCount: br.deliveredCount,
+          skippedReason: br.skippedReason,
+          articleIds: br.articleIds,
+        };
+      } catch (err) {
+        console.warn('[AlertCheck] Breaking news check skipped due to error:', err);
+      }
+    }
+
     const alerts = await priceAlertStore.listAlerts();
     const activeAlerts = alerts.filter((a) => a.active && !a.triggeredAt);
 
@@ -57,6 +82,7 @@ async function handleAlertCheck(request: NextRequest) {
         storageMode: priceAlertStore.getStorageMode(),
         checkedAt: new Date().toISOString(),
         results: [],
+        ...(breakingNewsResult ? { breakingNews: breakingNewsResult } : {}),
       });
     }
 
@@ -124,6 +150,7 @@ async function handleAlertCheck(request: NextRequest) {
       storageMode: priceAlertStore.getStorageMode(),
       checkedAt: new Date().toISOString(),
       results,
+      ...(breakingNewsResult ? { breakingNews: breakingNewsResult } : {}),
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Alert evaluation failed';

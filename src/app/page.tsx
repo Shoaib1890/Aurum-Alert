@@ -99,6 +99,35 @@ export default function DashboardPage() {
   const [currentTimeIST, setCurrentTimeIST] = useState<string>('');
   const [vaultCount, setVaultCount] = useState<number>(0);
 
+  // Deep-link support for Web Push notification clicks (/?view=news) and SW postMessage
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get('view');
+    const validViews: WorkspaceView[] = [
+      'desk',
+      'vault',
+      'calculator',
+      'portfolio',
+      'news',
+      'telegram',
+    ];
+    if (viewParam && validViews.includes(viewParam as WorkspaceView)) {
+      setActiveView(viewParam as WorkspaceView);
+    }
+
+    if ('serviceWorker' in navigator) {
+      const handleSwMessage = (event: MessageEvent) => {
+        if (event.data?.type === 'VOLTA_PUSH_NAVIGATE') {
+          setActiveView('news');
+        }
+      };
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+      return () => {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      };
+    }
+  }, []);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem('aurum_alert_personal_vault_v1');

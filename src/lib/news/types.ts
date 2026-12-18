@@ -7,6 +7,8 @@ export interface BullionNewsItem {
   source: string;
   publishedAt: string; // ISO string
   category: NewsCategory;
+  description?: string;
+  content?: string;
 }
 
 export interface BullionNewsFeed {
