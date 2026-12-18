@@ -10,12 +10,14 @@ import { parseRssXml, selectTopNewsStories } from '@/lib/news/service';
 import { PushRepository } from '@/lib/push/repository';
 import {
   buildDailyDigestPushPayload,
+  buildSingleStoryPushPayload,
   generateExtractiveBullets,
   summarizeArticle,
 } from '@/lib/push/summarizer';
 import {
   assessBreakingImportance,
   selectBreakingCandidate,
+  selectPeriodicDropCandidate,
 } from '@/lib/push/breaking';
 import { validatePushSubscriptionInput } from '@/lib/push/security';
 import { WebPushNotificationService } from '@/lib/push/service';
@@ -196,7 +198,7 @@ describe('Web Push Notification System', () => {
     expect(Buffer.byteLength(JSON.stringify(payload), 'utf8')).toBeLessThan(3500);
   });
 
-  it('delivers 7 AM digest to multiple subscriptions, removes 410 expired subscriptions, and deduplicates same-day sends', async () => {
+  it('delivers 7 AM top 2 stories as 2 individual notifications, removes 410 expired subscriptions, and deduplicates same-day sends', async () => {
     await repo.upsertSubscription({
       endpoint: 'https://fcm.googleapis.com/fcm/send/healthy-1',
       keys: { p256dh: VALID_P256DH, auth: VALID_AUTH },
@@ -210,7 +212,10 @@ describe('Web Push Notification System', () => {
       keys: { p256dh: VALID_P256DH, auth: VALID_AUTH },
     });
 
-    const sendMock = vi.fn(async (sub: { endpoint: string }) => {
+    const sentTags: string[] = [];
+    const sendMock = vi.fn(async (sub: { endpoint: string }, rawPayload: string) => {
+      const parsed = JSON.parse(rawPayload) as { tag: string };
+      sentTags.push(parsed.tag);
       if (sub.endpoint.includes('expired-410')) {
         const err = Object.assign(new Error('Subscription expired'), { statusCode: 410 });
         throw err;
@@ -225,14 +230,19 @@ describe('Web Push Notification System', () => {
 
     const res = await service.sendDailyNewsDigest(SAMPLE_NEWS, {
       dateKeyIST: '2026-12-18',
+      staggerDelayMs: 0,
     });
 
     expect(res.success).toBe(true);
     expect(res.status).toBe('sent');
     expect(res.totalSubscriptions).toBe(3);
-    expect(res.deliveredCount).toBe(2);
+    // Story #1 hits 3 subs (2 delivered, 1 expired 410 removed); Story #2 hits remaining 2 healthy subs (2 delivered)
+    expect(res.deliveredCount).toBe(4);
     expect(res.failedCount).toBe(1);
     expect(res.expiredRemovedCount).toBe(1);
+    expect(res.payloads).toHaveLength(2);
+    expect(res.payloads?.[0].tag).not.toBe(res.payloads?.[1].tag);
+    expect(new Set(sentTags).size).toBe(2);
 
     // Expired subscription must be automatically pruned from DB
     const remaining = await repo.listActiveSubscriptions();
@@ -242,9 +252,72 @@ describe('Web Push Notification System', () => {
     // Duplicate same-day 7 AM run must be skipped
     const duplicateRun = await service.sendDailyNewsDigest(SAMPLE_NEWS, {
       dateKeyIST: '2026-12-18',
+      staggerDelayMs: 0,
     });
     expect(duplicateRun.status).toBe('skipped_duplicate');
-    expect(sendMock).toHaveBeenCalledTimes(3);
+    expect(sendMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('sends periodic single-story drops throughout active IST hours without repeating 7 AM stories', async () => {
+    const freshStory: BullionNewsItem = {
+      id: 'story_drop_fresh_004',
+      title: 'MCX silver futures climb steadily on industrial electronics demand',
+      description:
+        'Industrial demand from solar and EV makers boosted domestic silver contracts by 1.4% in midday trade.',
+      link: 'https://news.example.com/silver-drop',
+      source: 'Business Standard',
+      publishedAt: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
+      category: 'silver',
+    };
+
+    const singleCard = buildSingleStoryPushPayload(
+      await summarizeArticle(freshStory, repo),
+      { variant: 'drop' }
+    );
+    expect(singleCard.title).toContain('MCX silver futures');
+    expect(singleCard.body).toContain('• ');
+    expect(singleCard.body).toContain('Business Standard');
+
+    // Active IST hour: 12:30 PM IST (07:00 UTC)
+    const middayIST = new Date('2026-12-18T07:00:00Z').getTime();
+    // Quiet IST hour: 02:30 AM IST (21:00 UTC previous day)
+    const nightIST = new Date('2026-12-17T21:00:00Z').getTime();
+
+    const nightCheck = selectPeriodicDropCandidate([freshStory], [], {
+      nowMs: nightIST,
+    });
+    expect(nightCheck.article).toBeNull();
+    expect(nightCheck.skippedReason).toBe('outside_active_ist_hours');
+
+    // Simulate 7:00 AM brief already sent SAMPLE_NEWS[0] & SAMPLE_NEWS[1]
+    const sevenAmLog = await repo.recordDispatchLog({
+      notificationType: 'daily_digest',
+      dedupKey: 'daily:2026-12-18',
+      title: `${SAMPLE_NEWS[0].title} | ${SAMPLE_NEWS[1].title}`,
+      body: SAMPLE_NEWS[0].title,
+      articleIds: [SAMPLE_NEWS[0].id, SAMPLE_NEWS[1].id],
+      totalSubscriptions: 1,
+      deliveredCount: 2,
+      failedCount: 0,
+      expiredRemovedCount: 0,
+    });
+
+    // 3.5 hours after 7 AM log -> must pick ONLY unseen freshStory (never repeat 7 AM or opinion!)
+    const picked = selectPeriodicDropCandidate(
+      [...SAMPLE_NEWS, freshStory],
+      [{ ...sevenAmLog, createdAt: new Date(middayIST - 210 * 60 * 1000).toISOString() }],
+      { nowMs: middayIST, randomFn: () => 0.1 }
+    );
+    expect(picked.article?.id).toBe(freshStory.id);
+
+    // Within 90m cooldown -> must skip
+    const tooSoon = selectPeriodicDropCandidate(
+      [...SAMPLE_NEWS, freshStory],
+      [{ ...sevenAmLog, createdAt: new Date(middayIST - 30 * 60 * 1000).toISOString() }],
+      { nowMs: middayIST }
+    );
+    expect(tooSoon.article).toBeNull();
+    expect(tooSoon.skippedReason).toBe('drop_cooldown_active');
   });
 
   it('filters breaking news by importance, prevents opinion spam, and enforces cooldown/deduplication', async () => {

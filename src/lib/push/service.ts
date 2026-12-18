@@ -15,10 +15,13 @@ import {
 import { PushRepository, pushRepository } from './repository';
 import {
   buildBreakingNewsPushPayload,
-  buildDailyDigestPushPayload,
+  buildSingleStoryPushPayload,
   summarizeArticle,
 } from './summarizer';
-import { selectBreakingCandidate } from './breaking';
+import {
+  selectBreakingCandidate,
+  selectPeriodicDropCandidate,
+} from './breaking';
 
 const webpush =
   (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
@@ -191,16 +194,23 @@ export class WebPushNotificationService {
   }
 
   /**
-   * Sends the Daily 7:00 AM IST Top 2 News Digest via Web Push to all subscribed devices.
-   * Integrates cleanly with the existing /api/notifications/dispatch scheduler.
+   * Sends the Daily 7:00 AM IST Top 2 News stories via Web Push as TWO INDIVIDUAL
+   * notifications sent one after another (distinct tags so Android & desktop stack
+   * both stories cleanly instead of cramming both into one truncated card).
    */
   public async sendDailyNewsDigest(
     news: BullionNewsItem[],
-    options: { force?: boolean; dryRun?: boolean; dateKeyIST?: string } = {}
+    options: {
+      force?: boolean;
+      dryRun?: boolean;
+      dateKeyIST?: string;
+      staggerDelayMs?: number;
+    } = {}
   ): Promise<PushBroadcastResult> {
     const storageMode = this.repo.getStorageMode();
     const dateKey = options.dateKeyIST ?? getTodayISTDateKey();
     const dedupKey = `daily:${dateKey}`;
+    const staggerDelayMs = options.staggerDelayMs ?? 1200;
 
     const topTwo = selectTopNewsStories(news, 2);
     if (topTwo.length === 0) {
@@ -214,14 +224,21 @@ export class WebPushNotificationService {
         failedCount: 0,
         expiredRemovedCount: 0,
         articleIds: [],
-        error: 'No RSS news articles available for Daily News Digest.',
+        error: 'No RSS news articles available for Daily News Brief.',
       };
     }
 
     const summaries = await Promise.all(
       topTwo.map((article) => summarizeArticle(article, this.repo))
     );
-    const payload = buildDailyDigestPushPayload(summaries, dateKey);
+    const payloads = summaries.map((summary, idx) =>
+      buildSingleStoryPushPayload(summary, {
+        variant: 'daily',
+        storyNumber: idx + 1,
+        totalStories: summaries.length,
+        dateKeyIST: dateKey,
+      })
+    );
     const articleIds = summaries.map((s) => s.articleId);
 
     if (options.dryRun) {
@@ -236,7 +253,8 @@ export class WebPushNotificationService {
         failedCount: 0,
         expiredRemovedCount: 0,
         articleIds,
-        payload,
+        payload: payloads[0],
+        payloads,
       };
     }
 
@@ -251,7 +269,8 @@ export class WebPushNotificationService {
         failedCount: 0,
         expiredRemovedCount: 0,
         articleIds,
-        payload,
+        payload: payloads[0],
+        payloads,
         error: 'VAPID keys are not configured. Set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.',
       };
     }
@@ -269,13 +288,14 @@ export class WebPushNotificationService {
           failedCount: 0,
           expiredRemovedCount: 0,
           articleIds,
-          payload,
-          error: `Daily Web Push digest already dispatched for ${dateKey}. Use force=true to resend.`,
+          payload: payloads[0],
+          payloads,
+          error: `Daily Web Push brief already dispatched for ${dateKey}. Use force=true to resend.`,
         };
       }
     }
 
-    const subscriptions = await this.repo.listActiveSubscriptions({ dailyDigestOnly: true });
+    let subscriptions = await this.repo.listActiveSubscriptions({ dailyDigestOnly: true });
     if (subscriptions.length === 0) {
       return {
         success: true,
@@ -287,21 +307,217 @@ export class WebPushNotificationService {
         failedCount: 0,
         expiredRemovedCount: 0,
         articleIds,
-        payload,
+        payload: payloads[0],
+        payloads,
       };
     }
 
-    const delivery = await this.broadcastToSubscriptions(subscriptions, payload, {
-      ttlSeconds: 60 * 60 * 12, // 12h TTL so offline phones receive morning digest when back online
-      urgency: 'normal',
-    });
+    const initialSubCount = subscriptions.length;
+    let totalDelivered = 0;
+    let totalFailed = 0;
+    let totalExpiredRemoved = 0;
+    const allErrors: string[] = [];
+
+    for (let i = 0; i < payloads.length; i++) {
+      if (i > 0) {
+        if (staggerDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, staggerDelayMs));
+        }
+        // Re-read active subscriptions so any 410 expired devices pruned on story #1 aren't retried
+        subscriptions = await this.repo.listActiveSubscriptions({ dailyDigestOnly: true });
+        if (subscriptions.length === 0) break;
+      }
+
+      const delivery = await this.broadcastToSubscriptions(subscriptions, payloads[i], {
+        ttlSeconds: 60 * 60 * 12, // 12h TTL so offline phones receive morning stories when back online
+        urgency: 'normal',
+      });
+
+      totalDelivered += delivery.deliveredCount;
+      totalFailed += delivery.failedCount;
+      totalExpiredRemoved += delivery.expiredRemovedCount;
+      allErrors.push(...delivery.errors);
+    }
 
     await this.repo.recordDispatchLog({
       notificationType: 'daily_digest',
       dedupKey: options.force ? `${dedupKey}:force:${Date.now()}` : dedupKey,
+      title: payloads.map((p) => p.title).join(' | '),
+      body: payloads.map((p) => `${p.title}\n${p.body}`).join('\n\n'),
+      articleIds,
+      totalSubscriptions: initialSubCount,
+      deliveredCount: totalDelivered,
+      failedCount: totalFailed,
+      expiredRemovedCount: totalExpiredRemoved,
+    });
+
+    return {
+      success: totalDelivered > 0 || totalExpiredRemoved >= initialSubCount,
+      status: 'sent',
+      notificationType: 'daily_digest',
+      storageMode,
+      totalSubscriptions: initialSubCount,
+      deliveredCount: totalDelivered,
+      failedCount: totalFailed,
+      expiredRemovedCount: totalExpiredRemoved,
+      articleIds,
+      payload: payloads[0],
+      payloads,
+      ...(allErrors.length > 0 && totalDelivered === 0
+        ? { error: allErrors.slice(0, 3).join(' | ') }
+        : {}),
+    };
+  }
+
+  /**
+   * Sends 1 fresh, single-story notification from time to time throughout active IST hours
+   * (08:00–22:00 IST), prioritizing genuine breaking news first and otherwise picking the
+   * freshest unseen story with natural randomized spacing (90–180 min) and zero repeats.
+   */
+  public async sendPeriodicNewsDrop(
+    news: BullionNewsItem[],
+    options: {
+      force?: boolean;
+      dryRun?: boolean;
+      nowMs?: number;
+      randomFn?: () => number;
+      minIntervalMinutes?: number;
+      maxIntervalMinutes?: number;
+      maxDropsPer24h?: number;
+    } = {}
+  ): Promise<
+    PushBroadcastResult & {
+      mode?: 'breaking' | 'periodic_drop';
+      skippedReason?: string;
+    }
+  > {
+    // 1. Check if genuine high-impact breaking news is present first (bypasses random drop wait)
+    if (!options.force) {
+      const breakingRes = await this.checkAndSendBreakingNews(news, {
+        dryRun: options.dryRun,
+        nowMs: options.nowMs,
+      });
+      if (breakingRes.status === 'sent' || breakingRes.status === 'dry_run') {
+        return { ...breakingRes, mode: 'breaking' };
+      }
+    }
+
+    const storageMode = this.repo.getStorageMode();
+
+    // Load all recent logs (7 AM daily brief + previous drops/breaking) for strict 24h dedup
+    const [recentDailyLogs, recentDropLogs] = await Promise.all([
+      this.repo.getRecentDispatchLogs('daily_digest', 24),
+      this.repo.getRecentDispatchLogs('breaking_news', 24),
+    ]);
+    const recentAllLogs = [...recentDailyLogs, ...recentDropLogs];
+
+    const { article, skippedReason } = selectPeriodicDropCandidate(news, recentAllLogs, {
+      nowMs: options.nowMs,
+      force: options.force,
+      randomFn: options.randomFn,
+      minIntervalMinutes: options.minIntervalMinutes,
+      maxIntervalMinutes: options.maxIntervalMinutes,
+      maxDropsPer24h: options.maxDropsPer24h,
+    });
+
+    if (!article) {
+      return {
+        success: true,
+        status: 'no_stories',
+        notificationType: 'breaking_news',
+        storageMode,
+        totalSubscriptions: 0,
+        deliveredCount: 0,
+        failedCount: 0,
+        expiredRemovedCount: 0,
+        articleIds: [],
+        mode: 'periodic_drop',
+        skippedReason,
+      };
+    }
+
+    const summary = await summarizeArticle(article, this.repo);
+    const payload = buildSingleStoryPushPayload(summary, { variant: 'drop' });
+    const dedupKey = `drop:${summary.articleId}`;
+
+    if (options.dryRun) {
+      const subs = await this.repo.listActiveSubscriptions({ breakingNewsOnly: true });
+      return {
+        success: true,
+        status: 'dry_run',
+        notificationType: 'breaking_news',
+        storageMode,
+        totalSubscriptions: subs.length,
+        deliveredCount: 0,
+        failedCount: 0,
+        expiredRemovedCount: 0,
+        articleIds: [summary.articleId],
+        payload,
+        mode: 'periodic_drop',
+      };
+    }
+
+    if (!this.ensureVapidConfigured()) {
+      return {
+        success: false,
+        status: 'unconfigured',
+        notificationType: 'breaking_news',
+        storageMode,
+        totalSubscriptions: 0,
+        deliveredCount: 0,
+        failedCount: 0,
+        expiredRemovedCount: 0,
+        articleIds: [summary.articleId],
+        payload,
+        mode: 'periodic_drop',
+        error: 'VAPID keys are not configured.',
+      };
+    }
+
+    if (!options.force && (await this.repo.hasDispatchDedupKey(dedupKey))) {
+      return {
+        success: true,
+        status: 'skipped_duplicate',
+        notificationType: 'breaking_news',
+        storageMode,
+        totalSubscriptions: 0,
+        deliveredCount: 0,
+        failedCount: 0,
+        expiredRemovedCount: 0,
+        articleIds: [summary.articleId],
+        payload,
+        mode: 'periodic_drop',
+      };
+    }
+
+    const subscriptions = await this.repo.listActiveSubscriptions({ breakingNewsOnly: true });
+    if (subscriptions.length === 0) {
+      return {
+        success: true,
+        status: 'no_subscriptions',
+        notificationType: 'breaking_news',
+        storageMode,
+        totalSubscriptions: 0,
+        deliveredCount: 0,
+        failedCount: 0,
+        expiredRemovedCount: 0,
+        articleIds: [summary.articleId],
+        payload,
+        mode: 'periodic_drop',
+      };
+    }
+
+    const delivery = await this.broadcastToSubscriptions(subscriptions, payload, {
+      ttlSeconds: 60 * 60 * 4, // 4h TTL for periodic news drops
+      urgency: 'normal',
+    });
+
+    await this.repo.recordDispatchLog({
+      notificationType: 'breaking_news',
+      dedupKey: options.force ? `${dedupKey}:force:${Date.now()}` : dedupKey,
       title: payload.title,
       body: payload.body,
-      articleIds,
+      articleIds: [summary.articleId],
       totalSubscriptions: subscriptions.length,
       deliveredCount: delivery.deliveredCount,
       failedCount: delivery.failedCount,
@@ -311,14 +527,15 @@ export class WebPushNotificationService {
     return {
       success: delivery.deliveredCount > 0 || delivery.expiredRemovedCount === subscriptions.length,
       status: 'sent',
-      notificationType: 'daily_digest',
+      notificationType: 'breaking_news',
       storageMode,
       totalSubscriptions: subscriptions.length,
       deliveredCount: delivery.deliveredCount,
       failedCount: delivery.failedCount,
       expiredRemovedCount: delivery.expiredRemovedCount,
-      articleIds,
+      articleIds: [summary.articleId],
       payload,
+      mode: 'periodic_drop',
       ...(delivery.errors.length > 0 && delivery.deliveredCount === 0
         ? { error: delivery.errors.slice(0, 3).join(' | ') }
         : {}),
@@ -511,28 +728,17 @@ export class WebPushNotificationService {
       };
     }
 
-    const topTwo = selectTopNewsStories(news, 2);
+    const topOne = selectTopNewsStories(news, 1)[0];
     let payload: PushNotificationPayload;
 
-    if (topTwo.length > 0) {
-      const summaries = await Promise.all(
-        topTwo.map((article) => summarizeArticle(article, this.repo))
-      );
-      const digest = buildDailyDigestPushPayload(summaries, `test-${Date.now()}`);
-      payload = {
-        ...digest,
-        title: 'Volta Daily News (Test)',
-        tag: `volta-test-${Date.now()}`,
-        data: {
-          ...digest.data,
-          notificationType: 'test',
-        },
-      };
+    if (topOne) {
+      const summary = await summarizeArticle(topOne, this.repo);
+      payload = buildSingleStoryPushPayload(summary, { variant: 'test' });
     } else {
       const now = Date.now();
       payload = {
-        title: 'Volta Daily News (Test)',
-        body: "Notifications are active on this device.\nYou'll receive Top 2 News Digests daily at 7:00 AM IST and critical breaking alerts.",
+        title: 'Volta News — Notifications Active',
+        body: "• Top 2 individual news cards every morning at 7:00 AM IST.\n• Single-story updates & breaking alerts throughout the day.\nVolta News · Test Notification",
         icon: '/icons/icon-192.png',
         badge: '/icons/badge-72.png',
         tag: `volta-test-${now}`,
@@ -544,7 +750,7 @@ export class WebPushNotificationService {
           articleIds: [],
           sentAt: new Date(now).toISOString(),
         },
-        actions: [{ action: 'open', title: 'Open News' }],
+        actions: [{ action: 'open', title: 'Read Story' }],
       };
     }
 

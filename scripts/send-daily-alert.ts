@@ -110,11 +110,15 @@ async function main() {
     console.log('----------------------------------------------------');
     console.log(result.preview);
     console.log('----------------------------------------------------');
-    if (pushResult.payload) {
-      console.log('\n📱 Web Push Daily News Digest Preview:');
-      console.log('----------------------------------------------------');
-      console.log(`Title: ${pushResult.payload.title}`);
-      console.log(pushResult.payload.body);
+    if (pushResult.payloads && pushResult.payloads.length > 0) {
+      console.log(
+        `\n📱 Web Push 7:00 AM Individual Cards Preview (${pushResult.payloads.length} separate notifications):`
+      );
+      pushResult.payloads.forEach((card, idx) => {
+        console.log(`--- Notification #${idx + 1} ---`);
+        console.log(`Title: ${card.title}`);
+        console.log(card.body);
+      });
       console.log('----------------------------------------------------');
     }
     return;

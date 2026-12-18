@@ -149,6 +149,118 @@ export function assessBreakingImportance(
   };
 }
 
+export function getISTHour(date: Date = new Date()): number {
+  const hourStr = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    hour12: false,
+  }).format(date);
+  return parseInt(hourStr, 10);
+}
+
+/**
+ * Selects 1 fresh, unseen news article for periodic "from time to time" single-story drops.
+ * Enforces:
+ * - Active IST waking hours (08:00–22:00 IST) so users aren't woken at night
+ * - Daily cap (default max 6 drops per 24h)
+ * - Natural randomized spacing between `minIntervalMinutes` (90m) and `maxIntervalMinutes` (180m)
+ * - Zero repeats: skips any article ID or near-duplicate title sent in the last 24h (including 7 AM stories)
+ * - Skips noisy opinion/astrology/quiz items
+ */
+export function selectPeriodicDropCandidate(
+  articles: BullionNewsItem[],
+  recentAllLogs: PushDispatchLog[],
+  options: {
+    nowMs?: number;
+    force?: boolean;
+    minIntervalMinutes?: number;
+    maxIntervalMinutes?: number;
+    maxDropsPer24h?: number;
+    activeStartHourIST?: number;
+    activeEndHourIST?: number;
+    randomFn?: () => number;
+  } = {}
+): {
+  article: BullionNewsItem | null;
+  skippedReason?: string;
+} {
+  const nowMs = options.nowMs ?? Date.now();
+  const force = options.force === true;
+  const minInterval = options.minIntervalMinutes ?? 90;
+  const maxInterval = options.maxIntervalMinutes ?? 180;
+  const maxDrops = options.maxDropsPer24h ?? 6;
+  const startHour = options.activeStartHourIST ?? 8;
+  const endHour = options.activeEndHourIST ?? 22;
+  const randomFn = options.randomFn ?? Math.random;
+
+  if (!force) {
+    const currentIstHour = getISTHour(new Date(nowMs));
+    if (currentIstHour < startHour || currentIstHour >= endHour) {
+      return { article: null, skippedReason: 'outside_active_ist_hours' };
+    }
+
+    const dropAndBreakingLogs = recentAllLogs.filter(
+      (log) => log.notificationType === 'breaking_news'
+    );
+    if (dropAndBreakingLogs.length >= maxDrops) {
+      return { article: null, skippedReason: 'daily_drop_cap_reached' };
+    }
+
+    // Measure time since the most recent notification of ANY type (7 AM brief or drop)
+    const sortedLogs = [...recentAllLogs].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    const lastLog = sortedLogs[0];
+    if (lastLog) {
+      const elapsedMinutes = (nowMs - new Date(lastLog.createdAt).getTime()) / 60000;
+      if (elapsedMinutes < minInterval) {
+        return { article: null, skippedReason: 'drop_cooldown_active' };
+      }
+      if (elapsedMinutes < maxInterval) {
+        // Organic randomized drop probability scales from 0.25 at 90m -> 1.0 at 180m
+        const progress = (elapsedMinutes - minInterval) / Math.max(1, maxInterval - minInterval);
+        const dropProbability = 0.25 + progress * 0.75;
+        if (randomFn() > dropProbability) {
+          return { article: null, skippedReason: 'random_interval_deferred' };
+        }
+      }
+    }
+  }
+
+  // Deduplicate against all articles already pushed in the last 24h (7 AM + drops + breaking)
+  const sentArticleIds = new Set<string>();
+  const recentTitles: string[] = [];
+  for (const log of recentAllLogs) {
+    for (const id of log.articleIds) sentArticleIds.add(id);
+    if (log.title) recentTitles.push(log.title);
+    const firstBodyLine = log.body.split('\n')[0];
+    if (firstBodyLine) recentTitles.push(firstBodyLine);
+  }
+
+  const isTruncated = (t: string) => /(\.\.\.|…)\s*$/.test(t.trim());
+
+  const candidates = articles
+    .filter((a) => !sentArticleIds.has(a.id))
+    .filter((a) => !NOISE_OR_OPINION_PATTERNS.test(a.title))
+    .filter(
+      (a) =>
+        !recentTitles.some((prev) => titleJaccardSimilarity(prev, a.title) >= 0.45)
+    );
+
+  if (candidates.length === 0) {
+    return { article: null, skippedReason: 'no_unseen_stories_available' };
+  }
+
+  // Prefer complete (non-truncated) headlines, then newest published first
+  candidates.sort((a, b) => {
+    const truncDiff = Number(isTruncated(a.title)) - Number(isTruncated(b.title));
+    if (truncDiff !== 0) return truncDiff;
+    return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+  });
+
+  return { article: candidates[0] };
+}
+
 /**
  * Selects the single highest-importance breaking candidate while enforcing:
  * - Minimum importance threshold
@@ -193,9 +305,9 @@ export function selectBreakingCandidate(
 
   for (const log of recentBreakingLogs) {
     for (const id of log.articleIds) sentArticleIds.add(id);
-    // Extract first line of body (headline) for similarity deduplication
-    const firstLine = log.body.split('\n')[0] || log.title;
-    recentTitles.push(firstLine);
+    if (log.title) recentTitles.push(log.title);
+    const firstLine = log.body.split('\n')[0];
+    if (firstLine) recentTitles.push(firstLine);
   }
 
   const eligible: BreakingNewsAssessment[] = [];

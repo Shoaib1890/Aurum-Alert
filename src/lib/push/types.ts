@@ -94,5 +94,6 @@ export interface PushBroadcastResult {
   expiredRemovedCount: number;
   articleIds: string[];
   payload?: PushNotificationPayload;
+  payloads?: PushNotificationPayload[];
   error?: string;
 }

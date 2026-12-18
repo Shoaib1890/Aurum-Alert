@@ -374,39 +374,86 @@ export function buildDailyDigestPushPayload(
 }
 
 /**
- * Formats a Breaking News Web Push payload for a single high-importance story.
+ * Formats a clean, single-story notification card (Angel One / modern Android style).
+ * Each story gets its own unique `tag` so Android & desktop stack notifications
+ * cleanly one after another instead of overwriting each other.
  */
-export function buildBreakingNewsPushPayload(
-  summary: ArticleSummary
+export function buildSingleStoryPushPayload(
+  summary: ArticleSummary,
+  options: {
+    variant: 'daily' | 'drop' | 'breaking' | 'test';
+    storyNumber?: number;
+    totalStories?: number;
+    dateKeyIST?: string;
+  }
 ): PushNotificationPayload {
-  const headline = ensurePeriod(truncateClean(summary.title, MAX_TITLE_LENGTH));
+  const cleanHeadline = truncateClean(summary.title, MAX_TITLE_LENGTH);
   const bulletLines = summary.bullets
     .slice(0, 2)
     .map((b) => `• ${truncateClean(b, MAX_BULLET_LENGTH)}`)
     .join('\n');
 
-  const body = `${headline}\n${bulletLines}`;
-  const now = Date.now();
+  const sourceTag = truncateClean(summary.source || 'Volta News', 28);
+  let title = cleanHeadline;
+  let footer = `${sourceTag} · Tap to read`;
+  let tag = `volta-drop-${summary.articleId}`;
+  let notificationType: PushNotificationPayload['data']['notificationType'] = 'breaking_news';
+  let requireInteraction = false;
 
+  if (options.variant === 'daily') {
+    const seq =
+      options.storyNumber && options.totalStories
+        ? `7:00 AM Brief (${options.storyNumber}/${options.totalStories})`
+        : '7:00 AM Brief';
+    footer = `${sourceTag} · ${seq}`;
+    tag = `volta-daily-${options.dateKeyIST || 'today'}-${summary.articleId}`;
+    notificationType = 'daily_digest';
+  } else if (options.variant === 'breaking') {
+    title = `⚡ ${truncateClean(summary.title, MAX_TITLE_LENGTH - 2)}`;
+    footer = `${sourceTag} · Breaking Alert`;
+    tag = `volta-breaking-${summary.articleId}`;
+    notificationType = 'breaking_news';
+    requireInteraction = true;
+  } else if (options.variant === 'test') {
+    footer = `${sourceTag} · Test Notification`;
+    tag = `volta-test-${Date.now()}`;
+    notificationType = 'test';
+  }
+
+  let body = `${bulletLines}\n${footer}`;
+  if (Buffer.byteLength(body, 'utf8') > MAX_PUSH_BODY_BYTES) {
+    body = `${body.slice(0, 600).trimEnd()}…`;
+  }
+
+  const now = Date.now();
   return {
-    title: 'Breaking — Volta News',
-    body: Buffer.byteLength(body, 'utf8') > MAX_PUSH_BODY_BYTES ? `${body.slice(0, 600)}…` : body,
+    title,
+    body,
     icon: '/icons/icon-192.png',
     badge: '/icons/badge-72.png',
-    tag: `volta-breaking-${summary.articleId}`,
+    tag,
     timestamp: now,
     renotify: true,
-    requireInteraction: true,
+    requireInteraction,
     data: {
       url: `/?view=news&story=${encodeURIComponent(summary.articleId)}`,
-      notificationType: 'breaking_news',
+      notificationType,
       articleIds: [summary.articleId],
       primaryArticleUrl: summary.link,
       sentAt: new Date(now).toISOString(),
     },
     actions: [
-      { action: 'open', title: 'Open News' },
+      { action: 'open', title: 'Read Story' },
       { action: 'dismiss', title: 'Dismiss' },
     ],
   };
+}
+
+/**
+ * Formats a Breaking News Web Push payload for a single high-importance story.
+ */
+export function buildBreakingNewsPushPayload(
+  summary: ArticleSummary
+): PushNotificationPayload {
+  return buildSingleStoryPushPayload(summary, { variant: 'breaking' });
 }

@@ -399,13 +399,13 @@ export function WebPushSubscriptionCard({
                     : 'Volta Daily News Alerts'}
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-jade-50 border border-sage-300 text-jade-700 font-semibold">
-                  07:00 AM IST + Breaking
+                  07:00 AM + Live Drops
                 </span>
               </div>
               <p className="text-xs text-pine-600 mt-0.5">
                 {status === 'subscribed'
-                  ? 'Top 2 summarized stories delivered directly to this device even when the tab is closed.'
-                  : 'Get the top 2 summarized stories at 7:00 AM IST & major breaking alerts on Android or desktop.'}
+                  ? 'Top 2 individual stories at 7:00 AM IST plus fresh single-story updates throughout the day.'
+                  : 'Get top 2 individual news cards at 7:00 AM IST & periodic single-story drops on Android or desktop.'}
               </p>
             </div>
           </div>
@@ -592,10 +592,10 @@ export function WebPushSubscriptionCard({
             <label className="flex items-center justify-between gap-3 rounded-2xl bg-sage-100/80 border border-sage-300/80 px-4 py-3 cursor-pointer">
               <div>
                 <div className="text-xs font-semibold text-pine-950">
-                  Daily News Digest (07:00 AM IST)
+                  Morning Brief (07:00 AM IST)
                 </div>
                 <div className="text-[11px] text-pine-600">
-                  Top 2 stories with bullet-point summaries
+                  Top 2 stories sent individually, one after another
                 </div>
               </div>
               <input
@@ -612,10 +612,10 @@ export function WebPushSubscriptionCard({
             <label className="flex items-center justify-between gap-3 rounded-2xl bg-sage-100/80 border border-sage-300/80 px-4 py-3 cursor-pointer">
               <div>
                 <div className="text-xs font-semibold text-pine-950">
-                  Breaking News Alerts
+                  Periodic News Drops &amp; Breaking
                 </div>
                 <div className="text-[11px] text-pine-600">
-                  High-impact events only (deduplicated, anti-spam)
+                  Single-story updates from time to time (8 AM–10 PM IST)
                 </div>
               </div>
               <input

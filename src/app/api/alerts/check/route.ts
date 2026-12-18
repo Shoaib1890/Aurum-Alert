@@ -48,8 +48,9 @@ async function handleAlertCheck(request: NextRequest) {
       }
     }
 
-    // On scheduled cron runs, also evaluate Breaking News Web Push (non-blocking)
-    let breakingNewsResult: {
+    // On scheduled cron runs, evaluate Breaking News + Periodic Single-Story News Drops (non-blocking)
+    let newsDropResult: {
+      mode?: string;
       status: string;
       deliveredCount: number;
       skippedReason?: string;
@@ -59,15 +60,16 @@ async function handleAlertCheck(request: NextRequest) {
     if (!isDashboardManualCheck && webPushService.isConfigured()) {
       try {
         const newsFeed = await bullionNewsService.getLatestNews({ limit: 16 });
-        const br = await webPushService.checkAndSendBreakingNews(newsFeed.items);
-        breakingNewsResult = {
-          status: br.status,
-          deliveredCount: br.deliveredCount,
-          skippedReason: br.skippedReason,
-          articleIds: br.articleIds,
+        const drop = await webPushService.sendPeriodicNewsDrop(newsFeed.items);
+        newsDropResult = {
+          mode: drop.mode,
+          status: drop.status,
+          deliveredCount: drop.deliveredCount,
+          skippedReason: drop.skippedReason,
+          articleIds: drop.articleIds,
         };
       } catch (err) {
-        console.warn('[AlertCheck] Breaking news check skipped due to error:', err);
+        console.warn('[AlertCheck] Periodic news drop skipped due to error:', err);
       }
     }
 
@@ -82,7 +84,7 @@ async function handleAlertCheck(request: NextRequest) {
         storageMode: priceAlertStore.getStorageMode(),
         checkedAt: new Date().toISOString(),
         results: [],
-        ...(breakingNewsResult ? { breakingNews: breakingNewsResult } : {}),
+        ...(newsDropResult ? { newsDrop: newsDropResult } : {}),
       });
     }
 
@@ -150,7 +152,7 @@ async function handleAlertCheck(request: NextRequest) {
       storageMode: priceAlertStore.getStorageMode(),
       checkedAt: new Date().toISOString(),
       results,
-      ...(breakingNewsResult ? { breakingNews: breakingNewsResult } : {}),
+      ...(newsDropResult ? { newsDrop: newsDropResult } : {}),
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Alert evaluation failed';
