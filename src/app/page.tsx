@@ -8,6 +8,7 @@ import { BullionNewsPanel } from '@/components/dashboard/BullionNewsPanel';
 import { MyVaultPanel } from '@/components/dashboard/MyVaultPanel';
 import { ShareRateCardButton } from '@/components/dashboard/ShareRateCardButton';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
+import { VoltaAiAssistant } from '@/components/ai/VoltaAiAssistant';
 import { INITIAL_EMPTY_RATES, DEFAULT_NOTIFICATION_CONFIG } from '@/lib/constants';
 import { BullionOverview, MetalType } from '@/types/bullion';
 import {
@@ -897,6 +898,14 @@ export default function DashboardPage() {
           </span>
         </footer>
       </div>
+
+      {/* Built-In Nixi-Style Voice & Text AI Assistant (Auto-Navigation + Live Answers) */}
+      <VoltaAiAssistant
+        onNavigate={(view, metal) => {
+          setActiveView(view);
+          if (metal) setActiveMetal(metal);
+        }}
+      />
     </div>
   );
 }

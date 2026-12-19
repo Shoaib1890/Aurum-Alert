@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { webPushService } from '@/lib/push/service';
 import { pushRepository } from '@/lib/push/repository';
+import { getConfiguredAiProvider } from '@/lib/ai/assistant';
 
 export async function GET() {
   const isGoldApiConfigured = Boolean(
@@ -52,6 +53,7 @@ export async function GET() {
         ? `configured (${pushRepository.getStorageMode()})`
         : 'unconfigured (Set NEXT_PUBLIC_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY)',
       newsSummarizer: aiSummarizer,
+      aiAssistant: `${getConfiguredAiProvider()} (auto-navigation + live voice/text, ₹0 fallback)`,
       cronWebhookAuth: isCronSecretConfigured ? 'configured' : 'unconfigured (Set CRON_SECRET for cron-job.org)',
     },
     timestamp: new Date().toISOString(),
