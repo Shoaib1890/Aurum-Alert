@@ -12,6 +12,7 @@ import {
   VolumeX,
   Loader2,
   Compass,
+  GripVertical,
 } from 'lucide-react';
 import { MetalType } from '@/types/bullion';
 import {
@@ -53,6 +54,10 @@ interface BrowserSpeechRecognition {
 }
 
 type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
+
+const DOCK_POS_STORAGE_KEY = 'volta_ai_dock_pos_v1';
+const DRAG_THRESHOLD_PX = 6;
+const VIEWPORT_MARGIN = 12;
 
 const DEFAULT_SUGGESTIONS = [
   "What's today's gold & silver rate?",
@@ -142,8 +147,105 @@ export function VoltaAiAssistant({ onNavigate }: VoltaAiAssistantProps) {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
   const messagesRef = useRef<ChatMessage[]>(messages);
   messagesRef.current = messages;
+
+  // Draggable dock position (viewport x/y from top-left; null = default bottom-right before drag/load)
+  const [dockPos, setDockPos] = useState<{ x: number; y: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [viewport, setViewport] = useState<{ w: number; h: number }>({ w: 1280, h: 720 });
+  const didDragRef = useRef(false);
+
+  const clampDockPosition = useCallback((x: number, y: number) => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const rect = dockRef.current?.getBoundingClientRect();
+    const dockW = rect?.width || 220;
+    const dockH = rect?.height || 48;
+    return {
+      x: Math.min(Math.max(VIEWPORT_MARGIN, x), Math.max(VIEWPORT_MARGIN, w - dockW - VIEWPORT_MARGIN)),
+      y: Math.min(Math.max(VIEWPORT_MARGIN, y), Math.max(VIEWPORT_MARGIN, h - dockH - VIEWPORT_MARGIN)),
+    };
+  }, []);
+
+  // Load saved drag position & keep it inside viewport on window resize
+  useEffect(() => {
+    setViewport({ w: window.innerWidth, h: window.innerHeight });
+
+    try {
+      const raw = localStorage.getItem(DOCK_POS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          setDockPos(clampDockPosition(parsed.x, parsed.y));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const handleResize = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+      setDockPos((prev) => (prev ? clampDockPosition(prev.x, prev.y) : null));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [clampDockPosition]);
+
+  const startDrag = useCallback(
+    (e: React.PointerEvent) => {
+      // Only primary mouse button or touch
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      const dockRect = dockRef.current?.getBoundingClientRect();
+      if (!dockRect) return;
+
+      const startPointerX = e.clientX;
+      const startPointerY = e.clientY;
+      const startDockX = dockRect.left;
+      const startDockY = dockRect.top;
+      let moved = false;
+      let latestPos = { x: startDockX, y: startDockY };
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        const dx = moveEvent.clientX - startPointerX;
+        const dy = moveEvent.clientY - startPointerY;
+        if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) {
+          return;
+        }
+        moved = true;
+        didDragRef.current = true;
+        setIsDragging(true);
+        latestPos = clampDockPosition(startDockX + dx, startDockY + dy);
+        setDockPos(latestPos);
+      };
+
+      const handlePointerUp = () => {
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
+        setIsDragging(false);
+
+        if (moved) {
+          try {
+            localStorage.setItem(DOCK_POS_STORAGE_KEY, JSON.stringify(latestPos));
+          } catch {
+            // ignore storage errors
+          }
+          // Reset click suppression on next frame so drag-release never accidentally toggles chat
+          setTimeout(() => {
+            didDragRef.current = false;
+          }, 0);
+        }
+      };
+
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+    },
+    [clampDockPosition]
+  );
 
   // Detect browser Web Speech API support & active server provider
   useEffect(() => {
@@ -366,8 +468,45 @@ export function VoltaAiAssistant({ onNavigate }: VoltaAiAssistantProps) {
     ? 'thinking'
     : 'ready';
 
+  // Compute smart viewport-safe chat panel placement relative to the dragged dock
+  const dockW = dockRef.current?.getBoundingClientRect().width || 210;
+  const dockH = dockRef.current?.getBoundingClientRect().height || 46;
+  const panelWidth = Math.min(400, Math.max(280, viewport.w - 24));
+  const openBelow = dockPos ? dockPos.y + dockH / 2 < viewport.h * 0.45 : false;
+
+  const panelStyle: React.CSSProperties = dockPos
+    ? {
+        position: 'fixed',
+        width: `${panelWidth}px`,
+        left: `${Math.min(
+          Math.max(VIEWPORT_MARGIN, dockPos.x + dockW - panelWidth),
+          Math.max(VIEWPORT_MARGIN, viewport.w - panelWidth - VIEWPORT_MARGIN)
+        )}px`,
+        ...(openBelow
+          ? { top: `${Math.min(dockPos.y + dockH + 12, viewport.h - 260)}px` }
+          : { bottom: `${Math.min(viewport.h - dockPos.y + 12, viewport.h - 120)}px` }),
+      }
+    : {
+        position: 'fixed',
+        width: `${panelWidth}px`,
+        right: '16px',
+        bottom: '76px',
+      };
+
+  const dockStyle: React.CSSProperties = dockPos
+    ? {
+        position: 'fixed',
+        left: `${dockPos.x}px`,
+        top: `${dockPos.y}px`,
+      }
+    : {
+        position: 'fixed',
+        right: '16px',
+        bottom: '16px',
+      };
+
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end">
+    <>
       {/* ================================================================= */}
       {/* EXPANDED NIXI-STYLE FLOATING AI COMMAND PANEL                     */}
       {/* ================================================================= */}
@@ -375,10 +514,19 @@ export function VoltaAiAssistant({ onNavigate }: VoltaAiAssistantProps) {
         <div
           role="dialog"
           aria-label="Volta AI Assistant"
-          className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[78vh] rounded-3xl bg-gradient-to-b from-[#11241E] via-[#0E1E19] to-[#0A1612] text-sage-100 border border-sage-200/20 shadow-[0_28px_70px_-16px_rgba(6,16,12,0.75)] flex flex-col overflow-hidden"
+          style={panelStyle}
+          className="z-50 max-h-[78vh] rounded-3xl bg-gradient-to-b from-[#11241E] via-[#0E1E19] to-[#0A1612] text-sage-100 border border-sage-200/20 shadow-[0_28px_70px_-16px_rgba(6,16,12,0.75)] flex flex-col overflow-hidden"
         >
-          {/* Top Header Bar */}
-          <div className="px-4 py-3.5 border-b border-sage-200/12 flex items-center justify-between gap-2 bg-pine-950/60">
+          {/* Top Header Bar (Also draggable!) */}
+          <div
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              startDrag(e);
+            }}
+            className={`px-4 py-3.5 border-b border-sage-200/12 flex items-center justify-between gap-2 bg-pine-950/60 select-none touch-none ${
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
+          >
             <div className="flex items-center gap-2.5 min-w-0">
               <NixiEyes mood={mood} />
               <div className="min-w-0">
@@ -551,14 +699,24 @@ export function VoltaAiAssistant({ onNavigate }: VoltaAiAssistantProps) {
       )}
 
       {/* ================================================================= */}
-      {/* COLLAPSED FLOATING NIXI-INSPIRED DOCK PILL                        */}
+      {/* DRAGGABLE FLOATING NIXI-INSPIRED DOCK PILL                        */}
       {/* ================================================================= */}
-      <div className="flex items-center gap-2">
+      <div
+        ref={dockRef}
+        style={dockStyle}
+        onPointerDown={startDrag}
+        className={`z-50 flex items-center gap-2 select-none touch-none ${
+          isDragging ? 'cursor-grabbing scale-[1.03]' : 'cursor-grab'
+        } transition-transform`}
+      >
         {!isOpen && voiceSupported && (
           <button
             type="button"
-            onClick={toggleVoiceInput}
-            title="Speak to Volta AI"
+            onClick={() => {
+              if (didDragRef.current) return;
+              toggleVoiceInput();
+            }}
+            title="Speak to Volta AI (or drag to move)"
             aria-label="Speak to Volta AI"
             className="w-11 h-11 rounded-full bg-pine-950 hover:bg-pine-900 text-gold-200 border border-gold-300/35 shadow-[0_14px_32px_-8px_rgba(8,20,16,0.65)] flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
           >
@@ -568,9 +726,16 @@ export function VoltaAiAssistant({ onNavigate }: VoltaAiAssistantProps) {
 
         <button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          className="group inline-flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-gradient-to-r from-[#11241E] to-[#17332A] hover:from-[#163028] hover:to-[#1E4237] text-sage-50 border border-gold-300/35 shadow-[0_16px_38px_-10px_rgba(8,20,16,0.7)] transition-all hover:scale-[1.02] cursor-pointer"
+          onClick={() => {
+            if (didDragRef.current) return;
+            setIsOpen((prev) => !prev);
+          }}
+          title="Click to open Volta AI · Drag anywhere to move"
+          className={`group inline-flex items-center gap-2 pl-2 pr-4 py-2 rounded-full bg-gradient-to-r from-[#11241E] to-[#17332A] hover:from-[#163028] hover:to-[#1E4237] text-sage-50 border border-gold-300/35 shadow-[0_16px_38px_-10px_rgba(8,20,16,0.7)] transition-all hover:scale-[1.02] ${
+            isDragging ? 'cursor-grabbing ring-2 ring-gold-300/60' : 'cursor-grab'
+          }`}
         >
+          <GripVertical className="w-3.5 h-3.5 text-sage-400/75 group-hover:text-gold-200 transition-colors" />
           <NixiEyes mood={mood} />
           <span className="text-xs font-display font-bold tracking-tight flex items-center gap-1.5">
             <span>{isOpen ? 'Hide AI' : 'Ask Volta AI'}</span>
@@ -585,6 +750,6 @@ export function VoltaAiAssistant({ onNavigate }: VoltaAiAssistantProps) {
           )}
         </button>
       </div>
-    </div>
+    </>
   );
 }
