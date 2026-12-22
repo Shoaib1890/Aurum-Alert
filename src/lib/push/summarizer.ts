@@ -320,6 +320,7 @@ async function tryNvidiaSummarizer(article: BullionNewsItem): Promise<string[] |
           model,
           temperature: 0.1,
           max_tokens: 300,
+          chat_template_kwargs: { enable_thinking: false },
           messages: [
             {
               role: 'system',
@@ -387,6 +388,7 @@ async function tryOpenRouterSummarizer(article: BullionNewsItem): Promise<string
           model,
           temperature: 0.1,
           max_tokens: 300,
+          chat_template_kwargs: { enable_thinking: false },
           messages: [
             {
               role: 'system',

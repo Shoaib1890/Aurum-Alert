@@ -551,6 +551,9 @@ async function tryOpenAiCompatibleProvider(options: {
         if (model.startsWith('openai/gpt-oss')) {
           payload.reasoning_effort = 'low';
         }
+      } else if (options.provider === 'nvidia') {
+        // Disable hidden chain-of-thought reasoning on Nemotron so JSON lands fast in message.content
+        payload.chat_template_kwargs = { enable_thinking: false };
       }
 
       const res = await fetch(options.endpoint, {
