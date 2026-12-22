@@ -10,7 +10,7 @@ import { ShareRateCardButton } from '@/components/dashboard/ShareRateCardButton'
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { VoltaAiAssistant } from '@/components/ai/VoltaAiAssistant';
 import { INITIAL_EMPTY_RATES, DEFAULT_NOTIFICATION_CONFIG } from '@/lib/constants';
-import { BullionOverview, MetalType } from '@/types/bullion';
+import { BullionOverview, MetalType, PriceDisplayMode } from '@/types/bullion';
 import {
   formatINR,
   formatChangeDelta,
@@ -95,6 +95,7 @@ export default function DashboardPage() {
 
   const [activeView, setActiveView] = useState<WorkspaceView>('desk');
   const [activeMetal, setActiveMetal] = useState<MetalType>('gold_24k');
+  const [priceMode, setPriceMode] = useState<PriceDisplayMode>('india_gst');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
   const [currentTimeIST, setCurrentTimeIST] = useState<string>('');
@@ -201,8 +202,69 @@ export default function DashboardPage() {
     await fetchPrices(true);
   };
 
+  // Compute display price according to selected India Retail (+3% GST) / IBJA Ex-GST / Global Spot mode
+  const getDisplayRate = useCallback(
+    (metal: MetalType) => {
+      const rate = overview.rates[metal];
+      const basePrice = rate.price;
+      const basePrev = rate.previousClose;
+      const isIbja = overview.pricingBasis?.basis === 'ibja_india';
+      const globalSpot = overview.pricingBasis?.globalSpot[metal] ?? null;
+
+      if (basePrice === null) {
+        return {
+          price: null as number | null,
+          previousClose: null as number | null,
+          changeAmount: null as number | null,
+          changePercentage: rate.changePercentage,
+          baseExGst: null as number | null,
+          gstAmount: null as number | null,
+        };
+      }
+
+      if (priceMode === 'global_spot' && globalSpot) {
+        const pct = rate.changePercentage ?? 0;
+        const prev = pct !== 0 ? Math.round(globalSpot / (1 + pct / 100)) : globalSpot;
+        return {
+          price: globalSpot,
+          previousClose: prev,
+          changeAmount: globalSpot - prev,
+          changePercentage: rate.changePercentage,
+          baseExGst: globalSpot,
+          gstAmount: 0,
+        };
+      }
+
+      if (priceMode === 'india_gst') {
+        const retailPrice = Math.round(basePrice * 1.03);
+        const retailPrev = basePrev !== null ? Math.round(basePrev * 1.03) : null;
+        return {
+          price: retailPrice,
+          previousClose: retailPrev,
+          changeAmount: retailPrev !== null ? retailPrice - retailPrev : rate.changeAmount,
+          changePercentage: rate.changePercentage,
+          baseExGst: basePrice,
+          gstAmount: retailPrice - basePrice,
+        };
+      }
+
+      return {
+        price: basePrice,
+        previousClose: basePrev,
+        changeAmount: rate.changeAmount,
+        changePercentage: rate.changePercentage,
+        baseExGst: basePrice,
+        gstAmount: 0,
+        isIbja,
+      };
+    },
+    [overview, priceMode]
+  );
+
   const activeRate = overview.rates[activeMetal];
-  const isPositive = (activeRate.changeAmount ?? 0) >= 0;
+  const activeDisplay = getDisplayRate(activeMetal);
+  const isPositive = (activeDisplay.changeAmount ?? 0) >= 0;
+  const isIbjaActive = overview.pricingBasis?.basis === 'ibja_india';
 
   const goldSilverRatio =
     overview.rates.gold_24k.price && overview.rates.silver.price
@@ -213,7 +275,7 @@ export default function DashboardPage() {
         ).toFixed(2)
       : '—';
 
-  // Quick Valuation Ticket Math
+  // Quick Valuation Ticket Math (follows active priceMode)
   const quickGrams =
     quickUnit === 'tola'
       ? quickQty * 11.6638
@@ -223,10 +285,10 @@ export default function DashboardPage() {
 
   const activePerGram =
     activeMetal === 'gold_24k'
-      ? (overview.rates.gold_24k.price ?? 107939) / 10
+      ? (activeDisplay.price ?? 127245) / 10
       : activeMetal === 'gold_22k'
-      ? (overview.rates.gold_22k.price ?? 98944) / 10
-      : (overview.rates.silver.price ?? 126783) / 1000;
+      ? (activeDisplay.price ?? 116557) / 10
+      : (activeDisplay.price ?? 149556) / 1000;
 
   const quickEstimatedINR = Math.round(quickGrams * activePerGram);
 
@@ -308,8 +370,9 @@ export default function DashboardPage() {
             <div className="space-y-1.5">
               {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((metalKey) => {
                 const rate = overview.rates[metalKey];
+                const disp = getDisplayRate(metalKey);
                 const selected = activeMetal === metalKey;
-                const up = (rate.changeAmount ?? 0) >= 0;
+                const up = (disp.changeAmount ?? 0) >= 0;
 
                 return (
                   <button
@@ -340,9 +403,9 @@ export default function DashboardPage() {
                           selected ? 'text-gold-200' : 'text-sage-100'
                         }`}
                       >
-                        {rate.price ? formatINR(rate.price) : '—'}
+                        {disp.price ? formatINR(disp.price) : '—'}
                       </span>
-                      {rate.price !== null && (
+                      {disp.price !== null && (
                         <span
                           className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md ${
                             up
@@ -350,7 +413,7 @@ export default function DashboardPage() {
                               : 'bg-rose-500/20 text-rose-300'
                           }`}
                         >
-                          {formatPercentage(rate.changePercentage)}
+                          {formatPercentage(disp.changePercentage)}
                         </span>
                       )}
                     </div>
@@ -533,26 +596,73 @@ export default function DashboardPage() {
                   ))}
                 </div>
 
-                {/* Live Quote Hero Readout (Clean Apple Stocks / Robinhood Feel) */}
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-jade-700 font-semibold">
-                      {activeMetal === 'silver' ? 'XAG / INR' : 'XAU / INR'} ·{' '}
-                      {activeRate.unit === '10g' ? '10 GRAMS' : '1 KILOGRAM'}
-                    </span>
-                    <span className="text-xs text-pine-500">•</span>
-                    <span className="text-xs text-pine-600">{activeRate.purity}</span>
+                {/* Live Quote Hero Readout + Transparent Pricing Basis Switcher */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-jade-700 font-semibold">
+                        {activeMetal === 'silver' ? 'XAG / INR' : 'XAU / INR'} ·{' '}
+                        {activeRate.unit === '10g' ? '10 GRAMS' : '1 KILOGRAM'}
+                      </span>
+                      <span className="text-xs text-pine-500">•</span>
+                      <span className="text-xs text-pine-600">{activeRate.purity}</span>
+                    </div>
+
+                    {/* 3-Mode Basis Toggle: India Retail (+3% GST) | IBJA Ex-GST | Global Spot */}
+                    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-sage-200/80 border border-sage-300/80 text-[11px] font-mono">
+                      {([
+                        { id: 'india_gst', label: 'India (+3% GST)' },
+                        { id: 'ibja_ex_gst', label: 'IBJA Ex-GST' },
+                        { id: 'global_spot', label: 'Global Spot' },
+                      ] as const).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setPriceMode(tab.id)}
+                          className={`px-2.5 py-1 rounded-full font-semibold transition-all cursor-pointer ${
+                            priceMode === tab.id
+                              ? 'bg-pine-900 text-gold-200 shadow-xs'
+                              : 'text-pine-700 hover:text-pine-950'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-baseline gap-3">
                     <h1 className="font-mono text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-pine-950 tabular-numbers leading-none">
-                      {activeRate.price ? formatINR(activeRate.price) : 'Syncing...'}
+                      {activeDisplay.price ? formatINR(activeDisplay.price) : 'Syncing...'}
                     </h1>
-                    <span className="text-sm font-mono font-semibold text-pine-500">INR</span>
+                    <span className="text-sm font-mono font-semibold text-pine-500">
+                      {priceMode === 'india_gst'
+                        ? 'INR (Incl. 3% GST)'
+                        : priceMode === 'ibja_ex_gst'
+                        ? 'INR (IBJA Ex-GST)'
+                        : 'INR (COMEX Spot)'}
+                    </span>
                   </div>
 
+                  {priceMode === 'india_gst' && activeDisplay.baseExGst && activeDisplay.gstAmount ? (
+                    <div className="inline-flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-pine-700 bg-sage-50/80 border border-sage-300/80 px-3 py-1 rounded-full">
+                      <span>
+                        {isIbjaActive ? 'IBJA' : 'Base'}{' '}
+                        <strong className="text-pine-950">{formatINR(activeDisplay.baseExGst)}</strong>
+                      </span>
+                      <span className="text-sage-400">+</span>
+                      <span>
+                        3% GST <strong className="text-pine-950">{formatINR(activeDisplay.gstAmount)}</strong>
+                      </span>
+                      <span className="text-sage-400">·</span>
+                      <span className="text-pine-600">
+                        City jeweller rates may vary ±₹1–2k (excl. making)
+                      </span>
+                    </div>
+                  ) : null}
+
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono">
-                    {activeRate.price !== null && (
+                    {activeDisplay.price !== null && (
                       <span
                         className={`inline-flex items-center gap-1 font-semibold ${
                           isPositive ? 'text-jade-700' : 'text-rose-800'
@@ -563,16 +673,16 @@ export default function DashboardPage() {
                         ) : (
                           <TrendingDown className="w-4 h-4" />
                         )}
-                        {formatChangeDelta(activeRate.changeAmount)} (
-                        {formatPercentage(activeRate.changePercentage)}) Today
+                        {formatChangeDelta(activeDisplay.changeAmount)} (
+                        {formatPercentage(activeDisplay.changePercentage)}) Today
                       </span>
                     )}
                     <span className="text-sage-400">•</span>
                     <span className="text-pine-600">
                       Prior Close:{' '}
                       <strong className="text-pine-950 tabular-numbers">
-                        {activeRate.previousClose
-                          ? formatINR(activeRate.previousClose)
+                        {activeDisplay.previousClose
+                          ? formatINR(activeDisplay.previousClose)
                           : '—'}
                       </strong>
                     </span>
@@ -581,7 +691,7 @@ export default function DashboardPage() {
 
                 {/* Interactive Live Area Curve */}
                 <div className="pt-2">
-                  <HistoricalChart activeMetal={activeMetal} />
+                  <HistoricalChart activeMetal={activeMetal} priceMode={priceMode} />
                 </div>
 
                 {/* All 3 Benchmarks Quick Glance Strip */}
@@ -597,9 +707,9 @@ export default function DashboardPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {(['gold_24k', 'gold_22k', 'silver'] as MetalType[]).map((m) => {
-                      const rate = overview.rates[m];
+                      const disp = getDisplayRate(m);
                       const selected = activeMetal === m;
-                      const up = (rate.changeAmount ?? 0) >= 0;
+                      const up = (disp.changeAmount ?? 0) >= 0;
 
                       return (
                         <button
@@ -627,7 +737,7 @@ export default function DashboardPage() {
                           </div>
 
                           <div className="font-mono text-xl font-bold tabular-numbers mt-2">
-                            {rate.price ? formatINR(rate.price) : '—'}
+                            {disp.price ? formatINR(disp.price) : '—'}
                           </div>
 
                           <div className="flex items-center justify-between mt-1.5 text-[11px] font-mono">
@@ -642,10 +752,10 @@ export default function DashboardPage() {
                                   : 'text-rose-800'
                               }`}
                             >
-                              {rate.price !== null ? formatPercentage(rate.changePercentage) : '—'}
+                              {disp.price !== null ? formatPercentage(disp.changePercentage) : '—'}
                             </span>
                             <span className={selected ? 'text-sage-400' : 'text-pine-500'}>
-                              Prev {rate.previousClose ? formatINR(rate.previousClose) : '—'}
+                              Prev {disp.previousClose ? formatINR(disp.previousClose) : '—'}
                             </span>
                           </div>
                         </button>
@@ -678,7 +788,13 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <div className="text-[10px] font-mono uppercase text-pine-500">Tax Basis</div>
-                    <div className="font-semibold text-pine-950 mt-0.5">Ex-Duty &amp; GST</div>
+                    <div className="font-semibold text-pine-950 mt-0.5">
+                      {priceMode === 'india_gst'
+                        ? 'Incl. 3% Indian GST'
+                        : priceMode === 'ibja_ex_gst'
+                        ? 'IBJA Ex-GST'
+                        : 'Global Spot Ex-Duty'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -810,9 +926,11 @@ export default function DashboardPage() {
 
                 <div className="divide-y divide-pine-900/15 border-y border-pine-900/15 text-xs">
                   <div className="py-3.5 flex items-center justify-between">
-                    <span className="font-mono text-pine-500 uppercase">Live Spot</span>
+                    <span className="font-mono text-pine-500 uppercase">
+                      {priceMode === 'india_gst' ? 'India Retail (+3% GST)' : 'Live Benchmark'}
+                    </span>
                     <span className="font-mono text-lg font-bold text-pine-950 tabular-numbers">
-                      {activeRate.price ? formatINR(activeRate.price) : '—'}
+                      {activeDisplay.price ? formatINR(activeDisplay.price) : '—'}
                     </span>
                   </div>
                   <div className="py-3.5 flex items-center justify-between">
@@ -834,7 +952,7 @@ export default function DashboardPage() {
                   <div className="py-3.5 flex items-center justify-between">
                     <span className="font-mono text-pine-500 uppercase">Prior Close</span>
                     <span className="font-mono font-semibold text-pine-900 tabular-numbers">
-                      {activeRate.previousClose ? formatINR(activeRate.previousClose) : '—'}
+                      {activeDisplay.previousClose ? formatINR(activeDisplay.previousClose) : '—'}
                     </span>
                   </div>
                 </div>
@@ -890,7 +1008,15 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-3.5 h-3.5 text-jade-600 shrink-0" />
             <span>
-              International wholesale spot prices in INR via <strong>{overview.providerName || 'Live Market Feeds'}</strong> (Ex-Customs &amp; GST) — not official IBJA domestic retail rates.
+              {isIbjaActive ? (
+                <>
+                  Official <strong>{overview.providerName}</strong> national India bullion benchmark (incl. 3% GST toggle; local city retail rates may vary ±₹1–2k excl. making charges).
+                </>
+              ) : (
+                <>
+                  International wholesale spot prices in INR via <strong>{overview.providerName || 'Live Market Feeds'}</strong> (Ex-Customs &amp; GST) — IBJA backup mode.
+                </>
+              )}
             </span>
           </div>
           <span className="font-mono text-[10px] text-pine-500 shrink-0">

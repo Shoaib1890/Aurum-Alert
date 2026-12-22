@@ -2,6 +2,7 @@ import { BullionOverview, BullionRate, MetalType } from '@/types/bullion';
 import { GoldApiQuote, GoldApiErrorResponse } from '../types';
 import { localBullionStorage } from '../storage/local-storage';
 import { fetchComexOverview, fetchGoldApiComOverview } from './comex-fallback';
+import { fetchIbjaOverview } from './ibja';
 
 const TROY_OUNCE_IN_GRAMS = 31.1034768;
 const DEFAULT_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes cache to protect GoldAPI 150 reqs/month free plan
@@ -211,10 +212,11 @@ export class GoldApiProvider {
   }
 
   /**
-   * 3-Tier Resilient Entrypoint:
-   *   Tier 1: GoldAPI.io (when configured & quota available)
+   * 4-Tier Resilient Entrypoint:
+   *   Tier 1: Official IBJA India Domestic Benchmark (ibjarates.com) + COMEX Live Intraday Parity
    *   Tier 2: Live COMEX (GC=F, SI=F + INR=X) — Unlimited Free Auto-Failover
-   *   Tier 3: api.gold-api.com + open.er-api.com — Unlimited Free Backup
+   *   Tier 3: GoldAPI.io (when configured & quota available)
+   *   Tier 4: api.gold-api.com + open.er-api.com — Unlimited Free Backup
    */
   public async getBullionPrices(forceRefresh: boolean = false): Promise<BullionOverview> {
     const now = Date.now();
@@ -250,7 +252,36 @@ export class GoldApiProvider {
     this.lastFetchTime = now;
     let goldApiError: string | undefined;
 
-    // 2. TIER 1: Try GoldAPI.io if key exists and circuit breaker is not tripped
+    // 2. Fetch COMEX Live in parallel with IBJA so we get real India domestic rates + live global spot parity
+    const [comexOverview, previousSnap] = await Promise.all([
+      fetchComexOverview(),
+      localBullionStorage.getLatestSnapshot().catch(() => null),
+    ]);
+
+    const ibjaOverview = await fetchIbjaOverview(comexOverview, previousSnap);
+    if (ibjaOverview && ibjaOverview.hasData) {
+      return this.cacheAndPersist(ibjaOverview, now);
+    }
+
+    // 3. TIER 2: Unlimited Free COMEX (GC=F, SI=F + INR=X)
+    if (comexOverview && comexOverview.hasData) {
+      const withBasis: BullionOverview = {
+        ...comexOverview,
+        pricingBasis: {
+          basis: 'international_spot',
+          gstPercent: 3,
+          globalSpot: {
+            gold_24k: comexOverview.rates.gold_24k.price,
+            gold_22k: comexOverview.rates.gold_22k.price,
+            silver: comexOverview.rates.silver.price,
+          },
+          indiaParityRatio: { gold_24k: 1, gold_22k: 1, silver: 1 },
+        },
+      };
+      return this.cacheAndPersist(withBasis, now);
+    }
+
+    // 4. TIER 3: Try GoldAPI.io if key exists and circuit breaker is not tripped
     const isCircuitOpen = now < this.goldApiQuotaExhaustedUntil;
     if (apiKey && !isCircuitOpen) {
       const [goldRes, silverRes] = await Promise.all([
@@ -267,10 +298,8 @@ export class GoldApiProvider {
       if (goldRes.isQuotaError || silverRes.isQuotaError) {
         this.goldApiQuotaExhaustedUntil = now + QUOTA_CIRCUIT_BREAKER_MS;
         console.warn(
-          '[Bullion Waterfall] GoldAPI.io quota exhausted — activating 6h circuit breaker and failing over to COMEX Live.'
+          '[Bullion Waterfall] GoldAPI.io quota exhausted — activating 6h circuit breaker.'
         );
-      } else {
-        console.warn(`[Bullion Waterfall] GoldAPI.io failed (${goldApiError}) — failing over to COMEX Live.`);
       }
     } else if (!apiKey) {
       goldApiError = 'GOLDAPI_API_KEY not set';
@@ -278,13 +307,7 @@ export class GoldApiProvider {
       goldApiError = 'GoldAPI.io quota paused (circuit breaker active)';
     }
 
-    // 3. TIER 2: Unlimited Free COMEX (GC=F, SI=F + INR=X)
-    const comexOverview = await fetchComexOverview();
-    if (comexOverview && comexOverview.hasData) {
-      return this.cacheAndPersist(comexOverview, now);
-    }
-
-    // 4. TIER 3: Unlimited Free api.gold-api.com + open.er-api.com
+    // 5. TIER 4: Unlimited Free api.gold-api.com + open.er-api.com
     const goldApiComOverview = await fetchGoldApiComOverview();
     if (goldApiComOverview && goldApiComOverview.hasData) {
       return this.cacheAndPersist(goldApiComOverview, now);

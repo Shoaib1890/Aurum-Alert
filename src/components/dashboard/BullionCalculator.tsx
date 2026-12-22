@@ -65,9 +65,13 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
   const perGramPrice = getPerGramPrice();
   const baseSpotValue = grams * perGramPrice;
 
-  // India Retail Bill Math
+  const isIbjaBase = overview.pricingBasis?.basis === 'ibja_india';
+
+  // India Retail Bill Math (never double-count customs when base is already official IBJA domestic!)
   const customsPremiumAmount =
-    pricingMode === 'retail' && includeCustomsPremium ? baseSpotValue * 0.06 : 0;
+    pricingMode === 'retail' && includeCustomsPremium && !isIbjaBase
+      ? baseSpotValue * 0.06
+      : 0;
   const domesticMetalValue = baseSpotValue + customsPremiumAmount;
   const makingChargesAmount =
     pricingMode === 'retail' ? domesticMetalValue * (makingChargesPct / 100) : 0;
@@ -261,22 +265,28 @@ export function BullionCalculator({ overview }: BullionCalculatorProps) {
                 ))}
               </div>
 
-              <label className="flex items-center justify-between gap-3 pt-2 border-t border-sage-300/60 cursor-pointer">
-                <div>
-                  <div className="text-xs font-semibold text-pine-900">
-                    Include Est. Domestic Landing / Customs Duty (~6%)
-                  </div>
-                  <div className="text-[11px] text-pine-600">
-                    Approximates the spread between international COMEX spot and local India retail rates
-                  </div>
+              {isIbjaBase ? (
+                <div className="pt-2 border-t border-sage-300/60 text-[11px] text-jade-700 font-medium">
+                  ✓ Using Official <strong>IBJA India Benchmark</strong> — import duties &amp; domestic landing costs are already included (only making charges + 3% GST are added).
                 </div>
-                <input
-                  type="checkbox"
-                  checked={includeCustomsPremium}
-                  onChange={(e) => setIncludeCustomsPremium(e.target.checked)}
-                  className="w-4 h-4 accent-pine-900 rounded cursor-pointer shrink-0"
-                />
-              </label>
+              ) : (
+                <label className="flex items-center justify-between gap-3 pt-2 border-t border-sage-300/60 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-semibold text-pine-900">
+                      Include Est. Domestic Landing / Customs Duty (~6%)
+                    </div>
+                    <div className="text-[11px] text-pine-600">
+                      Approximates the spread between international COMEX spot and local India retail rates
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={includeCustomsPremium}
+                    onChange={(e) => setIncludeCustomsPremium(e.target.checked)}
+                    className="w-4 h-4 accent-pine-900 rounded cursor-pointer shrink-0"
+                  />
+                </label>
+              )}
             </div>
           )}
         </div>

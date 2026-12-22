@@ -144,15 +144,17 @@ function tryParseInlineCalculation(
 
   if (wantsRetailBill) {
     const appliedMaking = makingPct ?? (metal === 'silver' ? 8 : 12);
+    // IBJA already includes Indian customs & import landing duties — never double-count customs!
+    const isIbja = overview.pricingBasis?.basis === 'ibja_india';
     const bill = calculateIndiaRetailBill({
       metal,
       grams,
       spotPerGram: perGram,
       makingPercent: appliedMaking,
-      includeCustoms: true,
+      includeCustoms: !isIbja,
     });
     return {
-      reply: `Estimated India retail bill for **${qty} ${unitRaw} of ${metalLabel}** (${appliedMaking}% making + 3% GST): **${formatINR(bill.totalPayable)}**\n• Base Spot: ${formatINR(bill.baseSpotValue)}\n• Making (${appliedMaking}%): ${formatINR(bill.makingCharges)}\n• GST (3%): ${formatINR(bill.gstAmount)}`,
+      reply: `Estimated India retail bill for **${qty} ${unitRaw} of ${metalLabel}** (${appliedMaking}% making + 3% GST): **${formatINR(bill.totalPayable)}**\n• ${isIbja ? 'IBJA Metal Value' : 'Base Spot'}: ${formatINR(bill.baseSpotValue)}\n• Making (${appliedMaking}%): ${formatINR(bill.makingCharges)}\n• GST (3%): ${formatINR(bill.gstAmount)}`,
       action: {
         type: 'navigate',
         view: 'calculator',
@@ -323,11 +325,12 @@ function buildLiveSystemPrompt(
   const g22 = overview.rates.gold_22k;
   const ag = overview.rates.silver;
 
+  const isIbja = overview.pricingBasis?.basis === 'ibja_india';
   const liveRatesBlock = overview.hasData
-    ? `LIVE INDIA SPOT RATES (INR, ex-GST):
-- 24K Gold (10g): ${g24.price ? formatINR(g24.price) : 'N/A'} (${formatPercentage(g24.changePercentage)})
-- 22K Gold (10g): ${g22.price ? formatINR(g22.price) : 'N/A'} (${formatPercentage(g22.changePercentage)})
-- Silver 999 (1kg): ${ag.price ? formatINR(ag.price) : 'N/A'} (${formatPercentage(ag.changePercentage)})`
+    ? `LIVE INDIA BULLION BENCHMARKS (${isIbja ? 'Official IBJA Domestic' : 'International Spot'}):
+- 24K Gold (10g): ${g24.price ? `${formatINR(g24.price)} ex-GST / ${formatINR(Math.round(g24.price * 1.03))} incl. 3% GST` : 'N/A'} (${formatPercentage(g24.changePercentage)})
+- 22K Gold (10g): ${g22.price ? `${formatINR(g22.price)} ex-GST / ${formatINR(Math.round(g22.price * 1.03))} incl. 3% GST` : 'N/A'} (${formatPercentage(g22.changePercentage)})
+- Silver 999 (1kg): ${ag.price ? `${formatINR(ag.price)} ex-GST / ${formatINR(Math.round(ag.price * 1.03))} incl. 3% GST` : 'N/A'} (${formatPercentage(ag.changePercentage)})`
     : 'LIVE RATES: Temporarily syncing.';
 
   const newsBlock =

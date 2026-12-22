@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { MetalType, HistoricalDataPoint } from '@/types/bullion';
+import { MetalType, HistoricalDataPoint, PriceDisplayMode } from '@/types/bullion';
 import { formatINR } from '@/lib/utils/formatters';
 import {
   ResponsiveContainer,
@@ -15,9 +15,13 @@ import {
 
 interface HistoricalChartProps {
   activeMetal: MetalType;
+  priceMode?: PriceDisplayMode;
 }
 
-export function HistoricalChart({ activeMetal }: HistoricalChartProps) {
+export function HistoricalChart({
+  activeMetal,
+  priceMode = 'india_gst',
+}: HistoricalChartProps) {
   const [timeframe, setTimeframe] = useState<'7D' | '1M' | '3M' | '1Y'>('1M');
   const [isMounted, setIsMounted] = useState(false);
   const [historyData, setHistoryData] = useState<HistoricalDataPoint[]>([]);
@@ -31,7 +35,9 @@ export function HistoricalChart({ activeMetal }: HistoricalChartProps) {
       try {
         const limit =
           timeframe === '7D' ? 7 : timeframe === '1M' ? 30 : timeframe === '3M' ? 90 : 365;
-        const res = await fetch(`/api/prices/history?metal=${activeMetal}&limit=${limit}`);
+        const res = await fetch(
+          `/api/prices/history?metal=${activeMetal}&limit=${limit}&mode=${priceMode}`
+        );
         if (res.ok) {
           const json = await res.json();
           if (json.data && json.data.length > 0) {
@@ -46,7 +52,7 @@ export function HistoricalChart({ activeMetal }: HistoricalChartProps) {
     if (isMounted) {
       loadHistory();
     }
-  }, [activeMetal, timeframe, isMounted]);
+  }, [activeMetal, timeframe, priceMode, isMounted]);
 
   const sampleTrend = React.useMemo(() => {
     if (activeMetal === 'silver') {

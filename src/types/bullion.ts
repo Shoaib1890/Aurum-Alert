@@ -33,6 +33,16 @@ export interface CacheInfo {
   cachedAt?: string;
 }
 
+export type PriceDisplayMode = 'india_gst' | 'ibja_ex_gst' | 'global_spot';
+
+export interface PricingBasisInfo {
+  basis: 'ibja_india' | 'international_spot';
+  session?: 'AM' | 'PM';
+  gstPercent: number;
+  globalSpot: Record<MetalType, number | null>;
+  indiaParityRatio: Record<MetalType, number>;
+}
+
 export interface BullionOverview {
   rates: Record<MetalType, BullionRate>;
   hasData: boolean;
@@ -43,6 +53,7 @@ export interface BullionOverview {
   marketStatus: 'open' | 'closed' | 'awaiting_sync';
   providerName: string;
   sourceNotice: string;
+  pricingBasis?: PricingBasisInfo;
   cacheInfo?: CacheInfo;
   error?: string;
 }

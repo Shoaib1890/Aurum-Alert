@@ -98,14 +98,18 @@ export class TelegramNotificationService {
             .join('\n')}`
         : '';
 
-    return `Good Morning — ${formattedDate}
+    const isIbja = overview.pricingBasis?.basis === 'ibja_india';
+    const withGstNote = (price: number | null) =>
+      isIbja && price ? ` · +3% GST: ${formatINR(Math.round(price * 1.03))}` : '';
+
+    return `Good Morning — ${formattedDate}${isIbja ? ' (IBJA India)' : ''}
 
 *Gold (10g)*
-24K: ${formatINR(gold24k.price)} (${g24Move})
-22K: ${formatINR(gold22k.price)} (${g22Move})
+24K: ${formatINR(gold24k.price)} (${g24Move})${withGstNote(gold24k.price)}
+22K: ${formatINR(gold22k.price)} (${g22Move})${withGstNote(gold22k.price)}
 
 *Silver (1kg)*
-999: ${formatINR(silver.price)} (${silverMove})${newsBlock}`;
+999: ${formatINR(silver.price)} (${silverMove})${withGstNote(silver.price)}${newsBlock}`;
   }
 
   /**

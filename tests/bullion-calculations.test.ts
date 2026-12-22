@@ -4,6 +4,7 @@ import {
   calculateIndiaRetailBill,
 } from '@/lib/utils/calculations';
 import { GoldApiProvider } from '@/lib/bullion/providers/goldapi';
+import { parseIbjaHtml } from '@/lib/bullion/providers/ibja';
 import { GoldApiQuote } from '@/lib/bullion/types';
 
 describe('Bullion Financial Math & Normalization', () => {
@@ -147,5 +148,40 @@ describe('Bullion Financial Math & Normalization', () => {
     expect(overview.rates.gold_24k.price).toBe(100000);
     expect(overview.rates.gold_22k.price).toBe(Math.round(100000 * (22 / 24)));
     expect(overview.rates.silver.price).toBe(100000);
+  });
+
+  it('parses official IBJA AM and PM session HTML and prioritizes PM rates once published', () => {
+    const amOnlyHtml = `
+      <span id="lblGold999_AM">123539</span>
+      <span id="lblGold916_AM">113162</span>
+      <span id="lblSilver999_AM">145200</span>
+      <span id="lblGold999_PM"></span>
+    `;
+    const am = parseIbjaHtml(amOnlyHtml);
+    expect(am).toEqual({
+      gold24k: 123539,
+      gold22k: 113162,
+      silver: 145200,
+      session: 'AM',
+    });
+
+    const pmHtml = `
+      <span id="lblGold999_AM">123539</span>
+      <span id="lblGold916_AM">113162</span>
+      <span id="lblSilver999_AM">145200</span>
+      <span id="lblGold999_PM">124100</span>
+      <span id="lblGold916_PM">113675</span>
+      <span id="lblSilver999_PM">146050</span>
+    `;
+    const pm = parseIbjaHtml(pmHtml);
+    expect(pm).toEqual({
+      gold24k: 124100,
+      gold22k: 113675,
+      silver: 146050,
+      session: 'PM',
+    });
+
+    // Rejects broken/out-of-bounds values cleanly
+    expect(parseIbjaHtml('<span id="lblGold999_AM">99</span>')).toBeNull();
   });
 });

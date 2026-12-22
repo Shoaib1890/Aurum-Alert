@@ -42,9 +42,9 @@ export async function GET() {
     scheduledAlertTime: '07:00 AM IST',
     services: {
       goldApi: isGoldApiConfigured
-        ? 'configured (Tier-1 Primary, auto-failover to COMEX & Gold-API)'
-        : 'unconfigured (Using Unlimited Tier-2 COMEX Live)',
-      failoverChain: 'GoldAPI.io -> COMEX Live (GC=F/SI=F + INR=X) -> gold-api.com',
+        ? 'configured (Tier-3 Backup behind Official IBJA India & COMEX Live)'
+        : 'optional (Using Official IBJA India + Unlimited COMEX Live)',
+      failoverChain: 'IBJA India (AM/PM) -> COMEX Live (GC=F/SI=F + INR=X) -> GoldAPI.io -> gold-api.com',
       storage: process.env.VERCEL ? 'vercel_tmp (/tmp/aurum-alert)' : 'local_file (.data/bullion_snapshots.json)',
       supabase: isSupabaseConfigured ? 'configured' : 'deferred (free tier optional)',
       telegram: isTelegramConfigured ? 'configured' : 'unconfigured (Set TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID)',
