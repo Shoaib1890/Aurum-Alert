@@ -4,7 +4,9 @@ import { BullionNewsItem } from '@/lib/news/types';
 import {
   detectNavigationAction,
   getConfiguredAiProvider,
+  getConfiguredAiProviders,
   processAssistantQuery,
+  resetAiProviderCircuitBreakers,
   runBuiltInGroundedAssistant,
 } from '@/lib/ai/assistant';
 
@@ -84,9 +86,12 @@ describe('Volta Built-In AI Assistant', () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
+    resetAiProviderCircuitBreakers();
     delete process.env.OLLAMA_BASE_URL;
     delete process.env.OLLAMA_MODEL;
     delete process.env.GROQ_API_KEY;
+    delete process.env.NVIDIA_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     delete process.env.GEMINI_API_KEY;
   });
 
@@ -185,5 +190,71 @@ describe('Volta Built-In AI Assistant', () => {
     });
     expect(fallbackRes.provider).toBe('built_in');
     expect(fallbackRes.action?.view).toBe('news');
+  });
+
+  it('automatically trips 30m circuit breaker on Groq 429 and fails over to NVIDIA Nemotron / OpenRouter', async () => {
+    process.env.GROQ_API_KEY = 'demo-groq-key';
+    process.env.NVIDIA_API_KEY = 'demo-nvidia-key';
+    process.env.OPENROUTER_API_KEY = 'demo-openrouter-key';
+
+    expect(getConfiguredAiProviders()).toEqual([
+      'groq',
+      'nvidia',
+      'openrouter',
+      'built_in',
+    ]);
+
+    const calledUrls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      calledUrls.push(url);
+
+      if (url.includes('api.groq.com')) {
+        return new Response('Rate limit exceeded', { status: 429 });
+      }
+      if (url.includes('integrate.api.nvidia.com')) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    reply: 'Lower interest rates reduce bond yields, lifting gold demand.',
+                    navigateTo: null,
+                    metal: null,
+                    suggestions: ['Today 24K rate', 'Show news'],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('Not found', { status: 404 });
+    });
+
+    // Request 1: Groq returns 429 -> seamlessly fails over to NVIDIA Nemotron
+    const first = await processAssistantQuery({
+      query: 'Why does gold rise when interest rates drop?',
+      overview: MOCK_OVERVIEW,
+      news: MOCK_NEWS,
+    });
+    expect(first.provider).toBe('nvidia');
+    expect(first.reply).toContain('bond yields');
+    expect(calledUrls).toHaveLength(2);
+    expect(calledUrls[0]).toContain('api.groq.com');
+    expect(calledUrls[1]).toContain('integrate.api.nvidia.com');
+
+    // Request 2: Groq circuit breaker is open -> skips Groq completely and goes straight to NVIDIA!
+    calledUrls.length = 0;
+    const second = await processAssistantQuery({
+      query: 'How does inflation impact silver?',
+      overview: MOCK_OVERVIEW,
+      news: MOCK_NEWS,
+    });
+    expect(second.provider).toBe('nvidia');
+    expect(calledUrls).toHaveLength(1);
+    expect(calledUrls[0]).toContain('integrate.api.nvidia.com');
   });
 });

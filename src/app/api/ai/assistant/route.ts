@@ -3,6 +3,7 @@ import { goldApiProvider } from '@/lib/bullion/providers/goldapi';
 import { bullionNewsService } from '@/lib/news/service';
 import {
   getConfiguredAiProvider,
+  getConfiguredAiProviders,
   processAssistantQuery,
 } from '@/lib/ai/assistant';
 import { AssistantChatTurn } from '@/lib/ai/types';
@@ -18,7 +19,8 @@ export async function GET() {
   return NextResponse.json({
     success: true,
     configuredProvider: getConfiguredAiProvider(),
-    supportedProviders: ['ollama', 'groq', 'gemini', 'built_in'],
+    activeFailoverChain: getConfiguredAiProviders(),
+    supportedProviders: ['ollama', 'groq', 'nvidia', 'openrouter', 'gemini', 'built_in'],
   });
 }
 

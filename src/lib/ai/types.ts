@@ -8,7 +8,13 @@ export type AssistantTargetView =
   | 'calculator'
   | 'telegram';
 
-export type AssistantProvider = 'ollama' | 'groq' | 'gemini' | 'built_in';
+export type AssistantProvider =
+  | 'ollama'
+  | 'groq'
+  | 'nvidia'
+  | 'openrouter'
+  | 'gemini'
+  | 'built_in';
 
 export interface AssistantAction {
   type: 'navigate';

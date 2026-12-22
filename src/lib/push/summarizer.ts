@@ -283,6 +283,141 @@ async function tryGroqFreeTier(article: BullionNewsItem): Promise<string[] | nul
   return null;
 }
 
+async function tryNvidiaSummarizer(article: BullionNewsItem): Promise<string[] | null> {
+  const apiKey = process.env.NVIDIA_API_KEY?.trim();
+  if (!apiKey || apiKey.includes('your-')) return null;
+
+  const defaultModels = [
+    'nvidia/nemotron-3.5-lightning-30b-a3b',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+  ];
+  const configured = process.env.NVIDIA_MODEL?.trim();
+  const modelsToTry = configured
+    ? [configured, ...defaultModels.filter((m) => m !== configured)]
+    : defaultModels;
+
+  const contentText = [
+    `Title: ${article.title}`,
+    article.description ? `Description: ${article.description}` : '',
+    article.content ? `Content: ${article.content.slice(0, 800)}` : '',
+    `Source: ${article.source}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  for (const model of modelsToTry) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+
+    try {
+      const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          max_tokens: 300,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'Summarize strictly using ONLY facts present in the input. Never invent facts. Return ONLY a JSON array of 2 concise strings (max 75 chars each).',
+            },
+            { role: 'user', content: contentText },
+          ],
+        }),
+        signal: controller.signal,
+      });
+
+      if (res.status === 404 || res.status === 400) continue;
+      if (!res.ok) return null;
+
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = json.choices?.[0]?.message?.content;
+      const bullets = text ? parseAiBulletsJson(text) : null;
+      if (bullets) return bullets;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return null;
+}
+
+async function tryOpenRouterSummarizer(article: BullionNewsItem): Promise<string[] | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey || apiKey.includes('your-')) return null;
+
+  const defaultModels = ['nvidia/nemotron-3.5-lightning:free', 'openrouter/free'];
+  const configured = process.env.OPENROUTER_MODEL?.trim();
+  const modelsToTry = configured
+    ? [configured, ...defaultModels.filter((m) => m !== configured)]
+    : defaultModels;
+
+  const contentText = [
+    `Title: ${article.title}`,
+    article.description ? `Description: ${article.description}` : '',
+    article.content ? `Content: ${article.content.slice(0, 800)}` : '',
+    `Source: ${article.source}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  for (const model of modelsToTry) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://aurumalert.vercel.app',
+          'X-Title': 'Aurum Alert / Volta News',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          max_tokens: 300,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'Summarize strictly using ONLY facts present in the input. Never invent facts. Return ONLY a JSON array of 2 concise strings (max 75 chars each).',
+            },
+            { role: 'user', content: contentText },
+          ],
+        }),
+        signal: controller.signal,
+      });
+
+      if (res.status === 404 || res.status === 400) continue;
+      if (!res.ok) return null;
+
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = json.choices?.[0]?.message?.content;
+      const bullets = text ? parseAiBulletsJson(text) : null;
+      if (bullets) return bullets;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return null;
+}
+
 export async function summarizeArticle(
   article: BullionNewsItem,
   repo: PushRepository = pushRepository
@@ -302,17 +437,27 @@ export async function summarizeArticle(
     return dbHit;
   }
 
-  // 3. Optional free-tier AI summarization (only if user configured GEMINI_API_KEY or GROQ_API_KEY)
+  // 3. Optional free-tier AI summarization (Groq -> NVIDIA Nemotron -> OpenRouter -> Gemini)
   let bullets: string[] | null = null;
   let provider: ArticleSummary['provider'] = 'extractive';
 
-  bullets = await tryGeminiFreeTier(article);
+  bullets = await tryGroqFreeTier(article);
   if (bullets) {
-    provider = 'gemini';
+    provider = 'groq';
   } else {
-    bullets = await tryGroqFreeTier(article);
+    bullets = await tryNvidiaSummarizer(article);
     if (bullets) {
-      provider = 'groq';
+      provider = 'nvidia';
+    } else {
+      bullets = await tryOpenRouterSummarizer(article);
+      if (bullets) {
+        provider = 'openrouter';
+      } else {
+        bullets = await tryGeminiFreeTier(article);
+        if (bullets) {
+          provider = 'gemini';
+        }
+      }
     }
   }
 

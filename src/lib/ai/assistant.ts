@@ -16,6 +16,22 @@ import {
 
 const LLM_TIMEOUT_MS = 9000;
 const TOLA_TO_GRAMS = 11.6638;
+const PROVIDER_COOLDOWN_MS = 30 * 60 * 1000; // Pause a provider for 30m after HTTP 429 quota hit
+
+const providerCooldownUntil = new Map<AssistantProvider, number>();
+
+export function resetAiProviderCircuitBreakers(): void {
+  providerCooldownUntil.clear();
+}
+
+function isProviderInCooldown(provider: AssistantProvider): boolean {
+  const until = providerCooldownUntil.get(provider);
+  return typeof until === 'number' && Date.now() < until;
+}
+
+function tripProviderCooldown(provider: AssistantProvider): void {
+  providerCooldownUntil.set(provider, Date.now() + PROVIDER_COOLDOWN_MS);
+}
 
 const VALID_VIEWS = new Set<AssistantTargetView>([
   'desk',
@@ -37,17 +53,30 @@ const VIEW_LABELS: Record<AssistantTargetView, string> = {
   telegram: 'Alerts & Notifications',
 };
 
-export function getConfiguredAiProvider(): AssistantProvider {
+export function getConfiguredAiProviders(): AssistantProvider[] {
+  const active: AssistantProvider[] = [];
+
   const ollamaUrl = process.env.OLLAMA_BASE_URL?.trim();
-  if (ollamaUrl && !ollamaUrl.includes('your-')) return 'ollama';
+  if (ollamaUrl && !ollamaUrl.includes('your-')) active.push('ollama');
 
   const groqKey = process.env.GROQ_API_KEY?.trim();
-  if (groqKey && !groqKey.includes('your-')) return 'groq';
+  if (groqKey && !groqKey.includes('your-')) active.push('groq');
+
+  const nvidiaKey = process.env.NVIDIA_API_KEY?.trim();
+  if (nvidiaKey && !nvidiaKey.includes('your-')) active.push('nvidia');
+
+  const openrouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (openrouterKey && !openrouterKey.includes('your-')) active.push('openrouter');
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  if (geminiKey && !geminiKey.includes('your-')) return 'gemini';
+  if (geminiKey && !geminiKey.includes('your-')) active.push('gemini');
 
-  return 'built_in';
+  active.push('built_in');
+  return active;
+}
+
+export function getConfiguredAiProvider(): AssistantProvider {
+  return getConfiguredAiProviders()[0] ?? 'built_in';
 }
 
 function detectMetal(query: string): MetalType | undefined {
@@ -474,21 +503,32 @@ const DEFAULT_GROQ_MODELS = [
   'openai/gpt-oss-120b',
 ];
 
-async function tryGroq(
-  query: string,
-  history: AssistantChatTurn[],
-  systemPrompt: string,
-  fallbackAction?: AssistantAction
-): Promise<AssistantResponsePayload | null> {
-  const apiKey = process.env.GROQ_API_KEY?.trim();
-  if (!apiKey || apiKey.includes('your-')) return null;
+const DEFAULT_NVIDIA_MODELS = [
+  'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+  'nvidia/nemotron-3-ultra-550b-a55b',
+];
 
-  const configuredModel = process.env.GROQ_MODEL?.trim();
-  const modelsToTry = configuredModel
-    ? [configuredModel, ...DEFAULT_GROQ_MODELS.filter((m) => m !== configuredModel)]
-    : DEFAULT_GROQ_MODELS;
+const DEFAULT_OPENROUTER_MODELS = [
+  'nvidia/nemotron-3.5-lightning:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'openrouter/free',
+];
 
-  for (const model of modelsToTry) {
+async function tryOpenAiCompatibleProvider(options: {
+  provider: 'groq' | 'nvidia' | 'openrouter';
+  endpoint: string;
+  apiKey: string;
+  models: string[];
+  extraHeaders?: Record<string, string>;
+  query: string;
+  history: AssistantChatTurn[];
+  systemPrompt: string;
+  fallbackAction?: AssistantAction;
+}): Promise<AssistantResponsePayload | null> {
+  if (isProviderInCooldown(options.provider)) return null;
+
+  for (const model of options.models) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
 
@@ -496,40 +536,55 @@ async function tryGroq(
       const payload: Record<string, unknown> = {
         model,
         temperature: 0.2,
-        max_completion_tokens: 600,
-        response_format: { type: 'json_object' },
+        max_tokens: 600,
         messages: [
-          { role: 'system', content: systemPrompt },
-          ...history.slice(-6),
-          { role: 'user', content: query },
+          { role: 'system', content: options.systemPrompt },
+          ...options.history.slice(-6),
+          { role: 'user', content: options.query },
         ],
       };
 
-      if (model.startsWith('openai/gpt-oss')) {
-        payload.reasoning_effort = 'low';
+      if (options.provider === 'groq') {
+        delete payload.max_tokens;
+        payload.max_completion_tokens = 600;
+        payload.response_format = { type: 'json_object' };
+        if (model.startsWith('openai/gpt-oss')) {
+          payload.reasoning_effort = 'low';
+        }
       }
 
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const res = await fetch(options.endpoint, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${options.apiKey}`,
           'Content-Type': 'application/json',
+          ...(options.extraHeaders ?? {}),
         },
         body: JSON.stringify(payload),
         signal: controller.signal,
       });
 
+      if (res.status === 429 || res.status === 402) {
+        tripProviderCooldown(options.provider);
+        console.warn(
+          `[Volta AI] ${options.provider} returned HTTP ${res.status} — activating 30m circuit breaker and failing over.`
+        );
+        return null;
+      }
+
       if (res.status === 404 || res.status === 400) {
-        // Model deprecated or unsupported parameter — try next active model in list
         continue;
       }
+
       if (!res.ok) return null;
 
       const json = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };
       const text = json.choices?.[0]?.message?.content;
-      const parsed = text ? parseLlmJsonResponse(text, 'groq', fallbackAction) : null;
+      const parsed = text
+        ? parseLlmJsonResponse(text, options.provider, options.fallbackAction)
+        : null;
       if (parsed) return parsed;
     } catch {
       return null;
@@ -541,12 +596,95 @@ async function tryGroq(
   return null;
 }
 
+async function tryGroq(
+  query: string,
+  history: AssistantChatTurn[],
+  systemPrompt: string,
+  fallbackAction?: AssistantAction
+): Promise<AssistantResponsePayload | null> {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  if (!apiKey || apiKey.includes('your-')) return null;
+
+  const configured = process.env.GROQ_MODEL?.trim();
+  const models = configured
+    ? [configured, ...DEFAULT_GROQ_MODELS.filter((m) => m !== configured)]
+    : DEFAULT_GROQ_MODELS;
+
+  return tryOpenAiCompatibleProvider({
+    provider: 'groq',
+    endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+    apiKey,
+    models,
+    query,
+    history,
+    systemPrompt,
+    fallbackAction,
+  });
+}
+
+async function tryNvidiaNim(
+  query: string,
+  history: AssistantChatTurn[],
+  systemPrompt: string,
+  fallbackAction?: AssistantAction
+): Promise<AssistantResponsePayload | null> {
+  const apiKey = process.env.NVIDIA_API_KEY?.trim();
+  if (!apiKey || apiKey.includes('your-')) return null;
+
+  const configured = process.env.NVIDIA_MODEL?.trim();
+  const models = configured
+    ? [configured, ...DEFAULT_NVIDIA_MODELS.filter((m) => m !== configured)]
+    : DEFAULT_NVIDIA_MODELS;
+
+  return tryOpenAiCompatibleProvider({
+    provider: 'nvidia',
+    endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    apiKey,
+    models,
+    query,
+    history,
+    systemPrompt,
+    fallbackAction,
+  });
+}
+
+async function tryOpenRouter(
+  query: string,
+  history: AssistantChatTurn[],
+  systemPrompt: string,
+  fallbackAction?: AssistantAction
+): Promise<AssistantResponsePayload | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey || apiKey.includes('your-')) return null;
+
+  const configured = process.env.OPENROUTER_MODEL?.trim();
+  const models = configured
+    ? [configured, ...DEFAULT_OPENROUTER_MODELS.filter((m) => m !== configured)]
+    : DEFAULT_OPENROUTER_MODELS;
+
+  return tryOpenAiCompatibleProvider({
+    provider: 'openrouter',
+    endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+    apiKey,
+    models,
+    extraHeaders: {
+      'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://aurumalert.vercel.app',
+      'X-Title': 'Aurum Alert / Volta AI',
+    },
+    query,
+    history,
+    systemPrompt,
+    fallbackAction,
+  });
+}
+
 async function tryGemini(
   query: string,
   history: AssistantChatTurn[],
   systemPrompt: string,
   fallbackAction?: AssistantAction
 ): Promise<AssistantResponsePayload | null> {
+  if (isProviderInCooldown('gemini')) return null;
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey.includes('your-')) return null;
 
@@ -581,6 +719,10 @@ async function tryGemini(
       }
     );
 
+    if (res.status === 429) {
+      tripProviderCooldown('gemini');
+      return null;
+    }
     if (!res.ok) return null;
     const json = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -623,12 +765,19 @@ export async function processAssistantQuery(options: {
   const fallbackAction = detectNavigationAction(cleanQuery);
   const systemPrompt = buildLiveSystemPrompt(options.overview, options.news);
 
-  // Pluggable ₹0 provider chain: Ollama -> Groq -> Gemini -> Built-In Grounded Engine
+  // Pluggable ₹0 provider waterfall with automatic 429 circuit-breaker failover:
+  // Ollama -> Groq -> NVIDIA NIM (Nemotron) -> OpenRouter (:free) -> Gemini -> Built-In
   const ollamaHit = await tryOllama(cleanQuery, history, systemPrompt, fallbackAction);
   if (ollamaHit) return ollamaHit;
 
   const groqHit = await tryGroq(cleanQuery, history, systemPrompt, fallbackAction);
   if (groqHit) return groqHit;
+
+  const nvidiaHit = await tryNvidiaNim(cleanQuery, history, systemPrompt, fallbackAction);
+  if (nvidiaHit) return nvidiaHit;
+
+  const openRouterHit = await tryOpenRouter(cleanQuery, history, systemPrompt, fallbackAction);
+  if (openRouterHit) return openRouterHit;
 
   const geminiHit = await tryGemini(cleanQuery, history, systemPrompt, fallbackAction);
   if (geminiHit) return geminiHit;

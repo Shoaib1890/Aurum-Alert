@@ -42,7 +42,7 @@ export interface ArticleSummary {
   source: string;
   link: string;
   bullets: string[];
-  provider: 'gemini' | 'groq' | 'extractive';
+  provider: 'gemini' | 'groq' | 'nvidia' | 'openrouter' | 'extractive';
   createdAt: string;
   expiresAt: string;
 }

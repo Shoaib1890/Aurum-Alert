@@ -69,6 +69,8 @@ const DEFAULT_SUGGESTIONS = [
 const PROVIDER_LABELS: Record<AssistantProvider, string> = {
   ollama: 'Ollama',
   groq: 'Groq AI',
+  nvidia: 'NVIDIA AI',
+  openrouter: 'OpenRouter',
   gemini: 'Gemini AI',
   built_in: 'Live AI',
 };

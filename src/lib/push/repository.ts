@@ -60,7 +60,7 @@ interface SupabaseSummaryRow {
   source: string;
   link: string;
   bullets: string[];
-  provider: 'gemini' | 'groq' | 'extractive';
+  provider: 'gemini' | 'groq' | 'nvidia' | 'openrouter' | 'extractive';
   created_at: string;
   expires_at: string;
 }

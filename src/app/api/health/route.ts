@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { webPushService } from '@/lib/push/service';
 import { pushRepository } from '@/lib/push/repository';
-import { getConfiguredAiProvider } from '@/lib/ai/assistant';
+import { getConfiguredAiProviders } from '@/lib/ai/assistant';
 
 export async function GET() {
   const isGoldApiConfigured = Boolean(
@@ -28,10 +28,15 @@ export async function GET() {
   );
 
   const isWebPushConfigured = webPushService.isConfigured();
-  const aiSummarizer = process.env.GEMINI_API_KEY
+  const activeAiChain = getConfiguredAiProviders();
+  const aiSummarizer = process.env.GROQ_API_KEY
+    ? 'groq-free-tier (with nvidia/openrouter/extractive fallback)'
+    : process.env.NVIDIA_API_KEY
+    ? 'nvidia-nemotron-free-tier (with extractive fallback)'
+    : process.env.OPENROUTER_API_KEY
+    ? 'openrouter-free-tier (with extractive fallback)'
+    : process.env.GEMINI_API_KEY
     ? 'gemini-free-tier (with extractive fallback)'
-    : process.env.GROQ_API_KEY
-    ? 'groq-free-tier (with extractive fallback)'
     : 'extractive (zero-cost offline)';
 
   return NextResponse.json({
@@ -53,7 +58,7 @@ export async function GET() {
         ? `configured (${pushRepository.getStorageMode()})`
         : 'unconfigured (Set NEXT_PUBLIC_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY)',
       newsSummarizer: aiSummarizer,
-      aiAssistant: `${getConfiguredAiProvider()} (auto-navigation + live voice/text, ₹0 fallback)`,
+      aiAssistant: `${activeAiChain.join(' -> ')} (429 circuit-breaker failover, ₹0)`,
       cronWebhookAuth: isCronSecretConfigured ? 'configured' : 'unconfigured (Set CRON_SECRET for cron-job.org)',
     },
     timestamp: new Date().toISOString(),
