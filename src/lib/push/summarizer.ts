@@ -216,30 +216,30 @@ async function tryGroqFreeTier(article: BullionNewsItem): Promise<string[] | nul
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey || apiKey.includes('your-')) return null;
 
-  const model = process.env.GROQ_MODEL?.trim() || 'llama-3.1-8b-instant';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  const defaultModels = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
+  const configured = process.env.GROQ_MODEL?.trim();
+  const modelsToTry = configured
+    ? [configured, ...defaultModels.filter((m) => m !== configured)]
+    : defaultModels;
 
-  try {
-    const contentText = [
-      `Title: ${article.title}`,
-      article.description ? `Description: ${article.description}` : '',
-      article.content ? `Content: ${article.content.slice(0, 800)}` : '',
-      `Source: ${article.source}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+  const contentText = [
+    `Title: ${article.title}`,
+    article.description ? `Description: ${article.description}` : '',
+    article.content ? `Content: ${article.content.slice(0, 800)}` : '',
+    `Source: ${article.source}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+  for (const model of modelsToTry) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+
+    try {
+      const payload: Record<string, unknown> = {
         model,
         temperature: 0.1,
-        max_tokens: 180,
+        max_completion_tokens: 400,
         messages: [
           {
             role: 'system',
@@ -248,21 +248,39 @@ async function tryGroqFreeTier(article: BullionNewsItem): Promise<string[] | nul
           },
           { role: 'user', content: contentText },
         ],
-      }),
-      signal: controller.signal,
-    });
+      };
 
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const text = json.choices?.[0]?.message?.content;
-    return text ? parseAiBulletsJson(text) : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+      if (model.startsWith('openai/gpt-oss')) {
+        payload.reasoning_effort = 'low';
+      }
+
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (res.status === 404 || res.status === 400) continue;
+      if (!res.ok) return null;
+
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = json.choices?.[0]?.message?.content;
+      const bullets = text ? parseAiBulletsJson(text) : null;
+      if (bullets) return bullets;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  return null;
 }
 
 export async function summarizeArticle(

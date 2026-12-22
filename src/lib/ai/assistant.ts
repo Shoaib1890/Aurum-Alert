@@ -381,7 +381,10 @@ function parseLlmJsonResponse(
       return null;
     }
 
-    let action: AssistantAction | undefined = fallbackAction;
+    const hasExplicitNavField = 'navigateTo' in parsed;
+    let action: AssistantAction | undefined = hasExplicitNavField
+      ? undefined
+      : fallbackAction;
     if (
       typeof parsed.navigateTo === 'string' &&
       VALID_VIEWS.has(parsed.navigateTo as AssistantTargetView)
@@ -462,6 +465,12 @@ async function tryOllama(
   }
 }
 
+const DEFAULT_GROQ_MODELS = [
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-120b',
+];
+
 async function tryGroq(
   query: string,
   history: AssistantChatTurn[],
@@ -471,42 +480,62 @@ async function tryGroq(
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey || apiKey.includes('your-')) return null;
 
-  const model = process.env.GROQ_MODEL?.trim() || 'llama-3.1-8b-instant';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
+  const configuredModel = process.env.GROQ_MODEL?.trim();
+  const modelsToTry = configuredModel
+    ? [configuredModel, ...DEFAULT_GROQ_MODELS.filter((m) => m !== configuredModel)]
+    : DEFAULT_GROQ_MODELS;
 
-  try {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+  for (const model of modelsToTry) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
+
+    try {
+      const payload: Record<string, unknown> = {
         model,
         temperature: 0.2,
-        max_tokens: 320,
+        max_completion_tokens: 600,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: systemPrompt },
           ...history.slice(-6),
           { role: 'user', content: query },
         ],
-      }),
-      signal: controller.signal,
-    });
+      };
 
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const text = json.choices?.[0]?.message?.content;
-    return text ? parseLlmJsonResponse(text, 'groq', fallbackAction) : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+      if (model.startsWith('openai/gpt-oss')) {
+        payload.reasoning_effort = 'low';
+      }
+
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (res.status === 404 || res.status === 400) {
+        // Model deprecated or unsupported parameter — try next active model in list
+        continue;
+      }
+      if (!res.ok) return null;
+
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = json.choices?.[0]?.message?.content;
+      const parsed = text ? parseLlmJsonResponse(text, 'groq', fallbackAction) : null;
+      if (parsed) return parsed;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  return null;
 }
 
 async function tryGemini(
